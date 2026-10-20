@@ -82,8 +82,12 @@ class Gtfs:
         here = ROOT / "workloads/gtfs"
         for f in ("gtfs.fossil", "gtfs.shex"):
             shutil.copy(here / f, run / f)
-        subprocess.run(["bash", str(here / "generate.sh"), str(scale), str(run / "data")],
-                       check=True)
+        frozen = here / "data" / str(scale)
+        if frozen.is_dir():
+            shutil.copytree(frozen, run / "data", dirs_exist_ok=True)
+        else:
+            subprocess.run(["bash", str(here / "generate.sh"), str(scale), str(run / "data")],
+                           check=True)
         return subprocess.run([a.python, str(here / "fragment.py"), str(here / "upstream.rml.ttl")],
                               check=True, capture_output=True, text=True).stdout
 

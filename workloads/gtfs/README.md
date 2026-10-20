@@ -12,8 +12,9 @@ this one, so that their tables describe the same triples.
 | `gtfs.shex`, `gtfs.fossil` | the same graph as a fossil program, one mapping per upstream triples map |
 
 The generator is not deterministic: two generations at scale 1 gave 388,558 and 395,953 triples.
-Suites that compare their figures have to read one generation's `data/`. On each generation, fossil, Morph-KGC
-and SDM-RDFizer write the same triples, value for value (`mapping/`), and the N-Triples any of them
-writes is the input a storage benchmark starts from.
+So one generation is kept, `data/<scale>/`, and every suite reads it; a scale with no directory
+there is generated afresh, and its figures compare with nothing else's. `data/1/` is the
+generation of 395,953 triples. On it fossil, Morph-KGC and SDM-RDFizer write the same triples,
+value for value (`mapping/`), and their N-Triples is the input a storage benchmark starts from.
 
 `generate.sh` needs Docker; in a container without a running daemon, start `dockerd` first.
