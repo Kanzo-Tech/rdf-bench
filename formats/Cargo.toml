@@ -1,0 +1,38 @@
+[package]
+name = "formats"
+version = "0.0.0"
+description = "Write and read the same RDF graph as N-Triples, N-Triples.gz, HDT, an S/P/O Parquet table, GraphAr and Zarr: size, write time, and accesses locally and over object storage."
+publish = false
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+# Its own workspace: every suite pins its own versions, and none unifies another's.
+[workspace]
+
+[dependencies]
+lubm = { path = "../workloads/lubm" }
+graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
+graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
+graphar-stats = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
+arrow-array = "58"
+# zstd: GAR and SPO are written with one codec, so a difference is the layout's.
+parquet = { version = "58", default-features = false, features = ["arrow", "zstd"] }
+object_store = { version = "0.13", default-features = false, features = ["fs"] }
+oxrdf = "0.3"
+oxttl = "0.2"
+serde_json = "1"
+futures = { version = "0.3", default-features = false, features = ["executor"] }
+flate2 = "1"
+# HDT, the baseline for compact queryable RDF: converted from N-Triples and queried by pattern.
+hdt = { version = "0.7", default-features = false, features = ["nt"] }
+# Zarr, the layout of the earlier Zarr paper. 0.22: 0.23 needs Rust 1.91.
+zarrs = { version = "0.22", default-features = false, features = ["filesystem", "gzip"] }
+# Remote access: DataFusion reads GAR and SPO through an object_store that counts every request.
+datafusion = { version = "54", default-features = false, features = ["parquet", "sql", "nested_expressions"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+async-trait = "0.1"
+url = "2"
+# DuckDB reads GAR and SPO locally, through one engine.
+duckdb = { version = "1.10502", features = ["bundled", "parquet"] }

@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lubm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workloads/lubm
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # The CSV tables hold every triple the N-Triples does.
+      - run: cargo run --release --locked -- 1 "$RUNNER_TEMP/lubm"
+
+  formats:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: formats
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # One small run: every layout's count of every access must agree, or it fails.
+      - run: cargo run --release --locked -- --scales 1 --runs 1 --out "$RUNNER_TEMP/formats.json"

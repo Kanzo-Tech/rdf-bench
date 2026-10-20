@@ -1,0 +1,5 @@
+[toolchain]
+# The pin of graphar and fossil, whose crates the suites link.
+channel = "1.90"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

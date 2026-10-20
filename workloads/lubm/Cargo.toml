@@ -1,0 +1,18 @@
+[package]
+name = "lubm"
+version = "0.0.0"
+description = "The LUBM-like workload: universities with typed literals, their SHACL shapes, and the same data as N-Triples and as CSV tables."
+publish = false
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+# Its own workspace: every suite pins its own versions, and none unifies another's.
+[workspace]
+
+[dependencies]
+# The CSV tables follow the shapes as graphar-rdf reads them.
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
+oxrdf = "0.3"
+oxttl = "0.2"
+csv = "1"
