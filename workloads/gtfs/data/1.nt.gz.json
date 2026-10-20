@@ -1,0 +1,7 @@
+{
+  "path": "workloads/gtfs/data/1.nt.gz",
+  "engine": "morph-kgc",
+  "version": "2.10.0",
+  "triples": 395953,
+  "sha256": "24fcd34805d2e7431d99dc7300272b35f29fd0a0dbbdf2f0ff2349a124be92d5"
+}

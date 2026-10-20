@@ -10,6 +10,8 @@ this one, so that their tables describe the same triples.
 | `upstream.rml.ttl` | the benchmark's `mappings/gtfs-csv.rml.ttl`, unchanged, in legacy RML |
 | `fragment.py` | that mapping, reading its data from `data/` beside it instead of `/data/` |
 | `gtfs.shex`, `gtfs.fossil` | the same graph as a fossil program, one mapping per upstream triples map |
+| `data/<scale>/` | the kept generation of that scale, the CSV every suite reads |
+| `data/<scale>.nt.gz`, `.json` | its triples, canonical N-Triples sorted and deduplicated, with the engine and version that wrote them, the count and the SHA-256 (`mapping/publish_nt.py`) |
 
 The generator is not deterministic: two generations at scale 1 gave 388,558 and 395,953 triples.
 So one generation is kept, `data/<scale>/`, and every suite reads it; a scale with no directory

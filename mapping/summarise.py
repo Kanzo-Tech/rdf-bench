@@ -57,6 +57,10 @@ def common(env, runs, checks):
         "versions": {k: env[k] for k in ("fossil", "rmlmapper", "java", "morph_kgc",
                                          "sdm_rdfizer", "python", "node") if k in env},
         "workloads": entries,
+        # What `publish_nt.py` left for the other suites: which engine wrote each file.
+        "published": [json.loads(p.read_text()) for p in
+                      sorted((Path(__file__).resolve().parent.parent / "workloads").glob(
+                          "*/data/*.nt.gz.json"))],
     }
 
 
