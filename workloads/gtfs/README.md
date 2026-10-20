@@ -1,0 +1,19 @@
+# GTFS-Madrid-Bench
+
+The usual benchmark for knowledge-graph construction (Chaves-Fraga et al., *Journal of Web
+Semantics* 65, 2020), in its CSV distribution. Every benchmark here that needs a real graph reads
+this one, so that their tables describe the same triples.
+
+| file | what it is |
+|---|---|
+| `generate.sh <scale> <dir>` | the benchmark's own generator, from its Docker image pinned by digest; writes ten CSV files into `<dir>` |
+| `upstream.rml.ttl` | the benchmark's `mappings/gtfs-csv.rml.ttl`, unchanged, in legacy RML |
+| `fragment.py` | that mapping, reading its data from `data/` beside it instead of `/data/` |
+| `gtfs.shex`, `gtfs.fossil` | the same graph as a fossil program, one mapping per upstream triples map |
+
+The generator is not deterministic: two generations at scale 1 gave 388,558 and 395,953 triples.
+Suites that compare their figures have to read one generation's `data/`. On each generation, fossil, Morph-KGC
+and SDM-RDFizer write the same triples, value for value (`mapping/`), and the N-Triples any of them
+writes is the input a storage benchmark starts from.
+
+`generate.sh` needs Docker; in a container without a running daemon, start `dockerd` first.

@@ -1,0 +1,32 @@
+# The benchmark's fossil host: `fossil_df::Executor` from one pinned fossil-lang commit, the
+# same `rev` on all three crates. What is measured is that commit; `run.py` reads the rev from
+# here into `env.json`. The other versions are fossil-lang's workspace pins, spelled out.
+[package]
+name = "fossil-bench-driver"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "fossil-bench"
+path = "src/main.rs"
+
+[dependencies]
+fossil-df = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d" }
+fossil-storage = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d", features = ["object-store"] }
+fossil-graph-schema = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d" }
+graphar-info = "0.1.0-alpha.1"
+graphar-parquet = "0.1.0-alpha.1"
+object_store = { version = "0.13", default-features = false }
+futures = "0.3"
+tokio = { version = "1", features = ["rt"] }
+rml = { git = "https://github.com/Kanzo-Tech/rudof", rev = "cbb80d7ea7bc5639b8a1f716c4ee5ba9ce7195b0", default-features = false, features = ["sql"] }
+
+# The workspace's release profile: what is measured is what ships.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
