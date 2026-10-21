@@ -188,6 +188,9 @@ fn main() {
         "runs": a.runs,
         "gar_chunk_size": layouts::CHUNK_SIZE,
         "gar_validate_scales": validate_scales,
+        "gar_validate_omitted": a.scales.iter().filter(|s| !validate_scales.contains(s)).map(|s| {
+            format!("scale {s}: GAR is not written under Typing::Validate; formats/README.md says why")
+        }).collect::<Vec<_>>(),
         "timing": "median of `runs` runs after one unmeasured run; local files",
         "versions": {
             "duckdb": queries::duckdb_version(),
