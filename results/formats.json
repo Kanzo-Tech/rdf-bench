@@ -1,23 +1,31 @@
 {
   "suite": "formats",
-  "generated_by": "cargo run --release (in formats/)",
-  "commit": "f874a9dad301a85e06068567fd82a3375b3044e5",
+  "generated_by": "cargo run --release (in formats/) --scales 1,10,60 --validate-scales 1,10 --runs 5",
+  "commit": "a9c6888f0b8a812c6fa621386234e66fd2b1908e",
   "dirty": false,
-  "date": "2026-10-20T17:57:39Z",
+  "date": "2026-10-21T13:40:48Z",
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "memory_gib": 15.7,
-    "os": "Linux 6.18.44-fc-v139"
+    "os": "Linux 6.18.44-fc-v140"
   },
   "runs": 5,
   "gar_chunk_size": 65536,
+  "gar_validate_scales": [
+    1,
+    10
+  ],
+  "gar_validate_omitted": [
+    "scale 60: GAR is not written under Typing::Validate; formats/README.md says why"
+  ],
   "timing": "median of `runs` runs after one unmeasured run; local files",
   "versions": {
     "duckdb": "v1.5.6",
     "hdt": "hdt 0.7 (Rust)",
-    "graphar": "Kanzo-Tech/graphar@85bbde637709b31fbd488b4bdf11ae41fd695878",
-    "parquet": "parquet 58 (Rust), zstd level 3 for GAR and SPO"
+    "graphar": "Kanzo-Tech/graphar@7f1509404746ed0c639aca5194ee8a651fa13f80",
+    "parquet": "parquet 60 (Rust), zstd level 3 for GAR and SPO",
+    "datafusion": "datafusion 54 (Rust), the remote reader of GAR and SPO"
   },
   "workloads": [
     {
@@ -87,68 +95,67 @@
         "nt_gz": 100079,
         "hdt": 178104,
         "spo": 60042,
-        "gar": 81471,
+        "gar": 88300,
         "zarr": 867542,
         "zarr_files": 7671,
-        "gar_files": 55,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 0
+        "gar_files": 56,
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.010832871,
-        "hdt": 0.045379103,
-        "spo": 0.017429536,
-        "gar": 0.058867557,
-        "gar_without_stats": 0.069917648,
-        "zarr": 9.123956755
+        "nt_gz": 0.011009358,
+        "hdt": 0.076143843,
+        "spo": 0.013934895,
+        "gar": 0.041839404,
+        "gar_validate": 1.19293795,
+        "zarr": 10.144935232
       },
-      "stats_share": 0.0,
+      "validate_share": 0.9649274264432612,
       "load_seconds": {
-        "nt_parse": 0.01859673,
-        "hdt_open": 0.002793245
+        "nt_parse": 0.017482456,
+        "hdt_open": 0.002446444
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.001504411,
-          "gar": 0.032669735,
-          "gar_view": 0.024741256,
-          "hdt": 8.615e-6,
-          "zarr": 9.882e-6
+          "spo": 0.002029536,
+          "gar": 0.02263638,
+          "gar_view": 0.021247683,
+          "hdt": 5.122e-6,
+          "zarr": 6.874e-6
         },
         "predicate": {
-          "spo": 0.001615368,
-          "gar": 0.004714762,
-          "gar_view": 0.031347775,
-          "hdt": 0.002341159,
-          "zarr": 0.00009913
+          "spo": 0.002015432,
+          "gar": 0.004912027,
+          "gar_view": 0.016710429,
+          "hdt": 0.001695502,
+          "zarr": 0.000076641
         },
         "predicate_object": {
-          "spo": 0.001576232,
-          "gar": 0.003901439,
-          "gar_view": 0.016403246,
-          "hdt": 4.008e-6,
-          "zarr": 0.000063204
+          "spo": 0.001988816,
+          "gar": 0.004267322,
+          "gar_view": 0.018132187,
+          "hdt": 2.954e-6,
+          "zarr": 0.000044907
         },
         "date_range": {
-          "spo": 0.001816394,
-          "gar": 0.00142278,
-          "gar_view": 0.015934199,
-          "hdt": 0.001105228,
-          "zarr": 0.00008809
+          "spo": 0.002397153,
+          "gar": 0.001963783,
+          "gar_view": 0.016170013,
+          "hdt": 0.00136914,
+          "zarr": 0.000102658
         },
         "out_neighbourhood": {
-          "spo": 0.001599285,
-          "gar": 0.004193155,
-          "gar_view": 0.022560323,
-          "hdt": 4.435e-6,
-          "zarr": 0.000010098
+          "spo": 0.001755427,
+          "gar": 0.003745577,
+          "gar_view": 0.017395398,
+          "hdt": 3.095e-6,
+          "zarr": 6.925e-6
         },
         "in_neighbourhood": {
-          "spo": 0.002112161,
-          "gar": 0.00484624,
-          "gar_view": 0.017764988,
-          "hdt": 4.183e-6,
-          "zarr": 0.000098759
+          "spo": 0.002550624,
+          "gar": 0.005279172,
+          "gar_view": 0.023660431,
+          "hdt": 2.959e-6,
+          "zarr": 0.000095366
         }
       },
       "access_rows": {
@@ -173,7 +180,7 @@
             "gets": 83,
             "heads": 58,
             "lists": 0,
-            "bytes": 73011
+            "bytes": 69870
           },
           "zarr": {
             "requests": 5,
@@ -210,7 +217,7 @@
             "gets": 14,
             "heads": 6,
             "lists": 0,
-            "bytes": 30949
+            "bytes": 29358
           },
           "zarr": {
             "requests": 5,
@@ -247,7 +254,7 @@
             "gets": 17,
             "heads": 10,
             "lists": 0,
-            "bytes": 35961
+            "bytes": 33415
           },
           "zarr": {
             "requests": 5,
@@ -284,7 +291,7 @@
             "gets": 5,
             "heads": 2,
             "lists": 0,
-            "bytes": 22982
+            "bytes": 22248
           },
           "zarr": {
             "requests": 5,
@@ -321,7 +328,7 @@
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 34233
+            "bytes": 32642
           },
           "zarr": {
             "requests": 5,
@@ -358,7 +365,7 @@
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 31877
+            "bytes": 30286
           },
           "zarr": {
             "requests": 5,
@@ -450,69 +457,68 @@
         "nt": 24672104,
         "nt_gz": 1000637,
         "hdt": 1341500,
-        "spo": 588123,
-        "gar": 416594,
+        "spo": 589498,
+        "gar": 422749,
         "zarr": 7757080,
         "zarr_files": 67101,
-        "gar_files": 55,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 0
+        "gar_files": 56,
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.119317805,
-        "hdt": 0.483149635,
-        "spo": 0.197758971,
-        "gar": 0.591984425,
-        "gar_without_stats": 0.569351559,
-        "zarr": 61.52510336
+        "nt_gz": 0.128213751,
+        "hdt": 0.551904826,
+        "spo": 0.176895793,
+        "gar": 0.535564953,
+        "gar_validate": 20.464624055,
+        "zarr": 82.5208036
       },
-      "stats_share": 0.03823219842312579,
+      "validate_share": 0.9738297194436294,
       "load_seconds": {
-        "nt_parse": 0.197424007,
-        "hdt_open": 0.021368822
+        "nt_parse": 0.192494915,
+        "hdt_open": 0.020150319
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.005351668,
-          "gar": 0.029595692,
-          "gar_view": 0.027896981,
-          "hdt": 5.335e-6,
-          "zarr": 7.392e-6
+          "spo": 0.004171342,
+          "gar": 0.023298509,
+          "gar_view": 0.020473478,
+          "hdt": 5.061e-6,
+          "zarr": 6.146e-6
         },
         "predicate": {
-          "spo": 0.002352243,
-          "gar": 0.004397706,
-          "gar_view": 0.019989371,
-          "hdt": 0.013624363,
-          "zarr": 0.000743414
+          "spo": 0.001933822,
+          "gar": 0.003638842,
+          "gar_view": 0.015583733,
+          "hdt": 0.015662477,
+          "zarr": 0.0006535
         },
         "predicate_object": {
-          "spo": 0.006057927,
-          "gar": 0.011562169,
-          "gar_view": 0.028840898,
-          "hdt": 0.000071904,
-          "zarr": 0.000988993
+          "spo": 0.005665819,
+          "gar": 0.004242148,
+          "gar_view": 0.016582334,
+          "hdt": 0.000029208,
+          "zarr": 0.000502275
         },
         "date_range": {
-          "spo": 0.008424687,
-          "gar": 0.00248692,
-          "gar_view": 0.026694527,
-          "hdt": 0.014159869,
-          "zarr": 0.000847132
+          "spo": 0.00550057,
+          "gar": 0.001555566,
+          "gar_view": 0.015842365,
+          "hdt": 0.010321479,
+          "zarr": 0.000752485
         },
         "out_neighbourhood": {
-          "spo": 0.004902372,
-          "gar": 0.004255986,
-          "gar_view": 0.018201017,
-          "hdt": 4.721e-6,
-          "zarr": 7.395e-6
+          "spo": 0.00564393,
+          "gar": 0.004568304,
+          "gar_view": 0.018900594,
+          "hdt": 2.761e-6,
+          "zarr": 6.185e-6
         },
         "in_neighbourhood": {
-          "spo": 0.005839991,
-          "gar": 0.003879244,
-          "gar_view": 0.018805112,
-          "hdt": 2.486e-6,
-          "zarr": 0.000769801
+          "spo": 0.006121568,
+          "gar": 0.004425914,
+          "gar_view": 0.018299054,
+          "hdt": 2.536e-6,
+          "zarr": 0.000767692
         }
       },
       "access_rows": {
@@ -530,14 +536,14 @@
             "gets": 2,
             "heads": 2,
             "lists": 0,
-            "bytes": 544043
+            "bytes": 543996
           },
           "gar": {
             "requests": 146,
             "gets": 88,
             "heads": 58,
             "lists": 0,
-            "bytes": 415466
+            "bytes": 411647
           },
           "zarr": {
             "requests": 5,
@@ -574,7 +580,7 @@
             "gets": 14,
             "heads": 6,
             "lists": 0,
-            "bytes": 202577
+            "bytes": 200943
           },
           "zarr": {
             "requests": 5,
@@ -604,14 +610,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 27,
             "gets": 17,
             "heads": 10,
             "lists": 0,
-            "bytes": 178863
+            "bytes": 175989
           },
           "zarr": {
             "requests": 5,
@@ -641,14 +647,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 7,
             "gets": 5,
             "heads": 2,
             "lists": 0,
-            "bytes": 163064
+            "bytes": 162292
           },
           "zarr": {
             "requests": 5,
@@ -678,14 +684,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 546758
+            "bytes": 546711
           },
           "gar": {
             "requests": 21,
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 236056
+            "bytes": 234422
           },
           "zarr": {
             "requests": 5,
@@ -715,14 +721,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 21,
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 211363
+            "bytes": 209729
           },
           "zarr": {
             "requests": 5,
@@ -814,69 +820,68 @@
         "nt": 149353592,
         "nt_gz": 6004566,
         "hdt": 6712211,
-        "spo": 3815941,
-        "gar": 2284995,
+        "spo": 3816184,
+        "gar": 2099837,
         "zarr": 43489709,
         "zarr_files": 362529,
         "gar_files": 68,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 181086
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.71676795,
-        "hdt": 3.1163977,
-        "spo": 1.633295073,
-        "gar": 4.581539944,
-        "gar_without_stats": 4.088139352,
-        "zarr": 287.865137573
+        "nt_gz": 0.612462056,
+        "hdt": 3.465884677,
+        "spo": 1.736917943,
+        "gar": 4.3762376419999995,
+        "gar_validate": null,
+        "zarr": 325.428108678
       },
-      "stats_share": 0.10769317697342341,
+      "validate_share": null,
       "load_seconds": {
-        "nt_parse": 1.141845356,
-        "hdt_open": 0.125122978
+        "nt_parse": 1.108002557,
+        "hdt_open": 0.141828946
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.049372496,
-          "gar": 0.057238326,
-          "gar_view": 0.0525251,
-          "hdt": 5.586e-6,
-          "zarr": 7.309e-6
+          "spo": 0.041549114,
+          "gar": 0.058242394,
+          "gar_view": 0.045319069,
+          "hdt": 5.072e-6,
+          "zarr": 6.761e-6
         },
         "predicate": {
-          "spo": 0.007260675,
-          "gar": 0.018582231,
-          "gar_view": 0.038400224,
-          "hdt": 0.105933492,
-          "zarr": 0.0045183
+          "spo": 0.006405295,
+          "gar": 0.01787332,
+          "gar_view": 0.030524181,
+          "hdt": 0.072644287,
+          "zarr": 0.004438175
         },
         "predicate_object": {
-          "spo": 0.043966783,
-          "gar": 0.00568271,
-          "gar_view": 0.023500183,
-          "hdt": 0.000196111,
-          "zarr": 0.003384498
+          "spo": 0.03484941,
+          "gar": 0.006214608,
+          "gar_view": 0.018259779,
+          "hdt": 0.00017896,
+          "zarr": 0.003042021
         },
         "date_range": {
-          "spo": 0.039618557,
-          "gar": 0.00198862,
-          "gar_view": 0.029887609,
-          "hdt": 0.079996717,
-          "zarr": 0.004975895
+          "spo": 0.028970829,
+          "gar": 0.002021249,
+          "gar_view": 0.024944918,
+          "hdt": 0.082400284,
+          "zarr": 0.004665934
         },
         "out_neighbourhood": {
-          "spo": 0.042222422,
-          "gar": 0.008666044,
-          "gar_view": 0.03607553,
-          "hdt": 2.99e-6,
-          "zarr": 8.096e-6
+          "spo": 0.05204891,
+          "gar": 0.008822437,
+          "gar_view": 0.035775679,
+          "hdt": 3.053e-6,
+          "zarr": 6.784e-6
         },
         "in_neighbourhood": {
-          "spo": 0.043471792,
-          "gar": 0.006831561,
-          "gar_view": 0.025038285,
-          "hdt": 2.676e-6,
-          "zarr": 0.00443017
+          "spo": 0.039251323,
+          "gar": 0.006982326,
+          "gar_view": 0.023501141,
+          "hdt": 2.604e-6,
+          "zarr": 0.004553717
         }
       },
       "access_rows": {
@@ -894,14 +899,14 @@
             "gets": 2,
             "heads": 2,
             "lists": 0,
-            "bytes": 547307
+            "bytes": 547282
           },
           "gar": {
             "requests": 177,
             "gets": 106,
             "heads": 71,
             "lists": 0,
-            "bytes": 2446359
+            "bytes": 2433032
           },
           "zarr": {
             "requests": 5,
@@ -938,7 +943,7 @@
             "gets": 23,
             "heads": 10,
             "lists": 0,
-            "bytes": 995384
+            "bytes": 992435
           },
           "zarr": {
             "requests": 5,
@@ -968,14 +973,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 29,
             "gets": 18,
             "heads": 11,
             "lists": 0,
-            "bytes": 813353
+            "bytes": 808861
           },
           "zarr": {
             "requests": 5,
@@ -1005,14 +1010,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 11,
             "gets": 8,
             "heads": 3,
             "lists": 0,
-            "bytes": 740398
+            "bytes": 738388
           },
           "zarr": {
             "requests": 5,
@@ -1042,14 +1047,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 550022
+            "bytes": 549997
           },
           "gar": {
             "requests": 33,
             "gets": 23,
             "heads": 10,
             "lists": 0,
-            "bytes": 1047389
+            "bytes": 1042996
           },
           "zarr": {
             "requests": 5,
@@ -1079,14 +1084,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 34,
             "gets": 24,
             "heads": 10,
             "lists": 0,
-            "bytes": 1047310
+            "bytes": 1043920
           },
           "zarr": {
             "requests": 5,
