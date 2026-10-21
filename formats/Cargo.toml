@@ -12,14 +12,15 @@ license = "Apache-2.0"
 
 [dependencies]
 lubm = { path = "../workloads/lubm" }
-graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
-graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
-graphar-stats = { git = "https://github.com/Kanzo-Tech/graphar", rev = "85bbde637709b31fbd488b4bdf11ae41fd695878" }
-arrow-array = "58"
+graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "7f1509404746ed0c639aca5194ee8a651fa13f80" }
+graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "7f1509404746ed0c639aca5194ee8a651fa13f80" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "7f1509404746ed0c639aca5194ee8a651fa13f80" }
+# Arrow, Parquet and object_store as graphar's: 60, the first Parquet whose writer counts
+# `distinct_count`, and the store GAR is written to.
+arrow-array = "60"
 # zstd: GAR and SPO are written with one codec, so a difference is the layout's.
-parquet = { version = "58", default-features = false, features = ["arrow", "zstd"] }
-object_store = { version = "0.13", default-features = false, features = ["fs"] }
+parquet = { version = "60", default-features = false, features = ["arrow", "zstd"] }
+object_store = { version = "0.14", default-features = false, features = ["fs"] }
 oxrdf = "0.3"
 oxttl = "0.2"
 serde_json = "1"
@@ -31,6 +32,10 @@ hdt = { version = "0.7", default-features = false, features = ["nt"] }
 zarrs = { version = "0.22", default-features = false, features = ["filesystem", "gzip"] }
 # Remote access: DataFusion reads GAR and SPO through an object_store that counts every request.
 datafusion = { version = "54", default-features = false, features = ["parquet", "sql", "nested_expressions"] }
+# DataFusion 54's object_store, 0.13, for the counting store it reads through: 54 is on Arrow 58,
+# and no DataFusion release is on 60 yet (55 is on 59). Nothing passes between the two halves but
+# files.
+df_object_store = { package = "object_store", version = "0.13", default-features = false, features = ["fs"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 async-trait = "0.1"
 url = "2"

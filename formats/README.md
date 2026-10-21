@@ -15,7 +15,8 @@ The file has the shape the [repository README](../README.md#results) gives; each
 
 The workload is [`lubm`](../workloads/lubm): universities in the shape of LUBM's, with the typed
 literals LUBM lacks (integers, dates, language-tagged labels), and its SHACL shapes, to which it
-conforms read closed, as graphar-rdf requires. A scale is a number of universities, about 17,000
+conforms read closed, as graphar-rdf requires: every subject validates against exactly one shape,
+each of which fixes its class with a property shape on `rdf:type`. A scale is a number of universities, about 17,000
 triples each.
 
 The same triples are written six ways:
@@ -27,10 +28,10 @@ The same triples are written six ways:
 | `hdt` | HDT | the `hdt` crate, from the N-Triples |
 | `spo` | one Parquet table, a row per triple: `subject, predicate, object, datatype, lang` as text, sorted by subject | `parquet`, zstd |
 | `zarr` | the Zarr layout of the earlier Zarr paper, as [ZarrDF](https://github.com/weso/ZarrDF) writes it: three term dictionaries in the root group's attributes, and `subject`, `predicate` and `object` arrays of id pairs with one chunk per term, gzip level 5 (`src/zarr.rs`) | `zarrs` |
-| `gar` | GraphAr through `graphar-rdf`, chunks of 2^16 rows: a table per class, edges, `mapping.ttl`, the counts in every footer and a Puffin file per type of several chunks | `graphar-rdf`, zstd |
+| `gar` | GraphAr through `graphar-rdf`, chunks of 2^16 rows, each one row group: a table per shape, holding the subjects typed by it, an edge type per `sh:node` reference, `mapping.ttl` and `mapping.r2rml.ttl`, and each column's Parquet statistics with their distinct counts in every footer | `graphar-rdf`, zstd |
 
-and for each: `size_bytes` (and the number of files of GAR and Zarr); `write_seconds` (GAR with and without `graphar-stats`, and
-`stats_share`, the share of the write spent counting); `load_seconds` (a full parse of the
+and for each: `size_bytes` (and the number of files of GAR and Zarr); `write_seconds`;
+`load_seconds` (a full parse of the
 N-Triples, and opening the HDT file); and `access_seconds` for six accesses, with `access_rows`,
 the number of triples (or subjects, for the date range) each returns:
 
@@ -42,6 +43,18 @@ the number of triples (or subjects, for the date range) each returns:
 | `date_range` | students enrolled in 2015 |
 | `out_neighbourhood` | the courses one student takes |
 | `in_neighbourhood` | the students who take one course |
+
+GAR is written twice, under graphar-rdf's two typings, and `write_seconds` holds both: `gar`
+under `Typing::Assume` with the shape map by class (a subject has the type whose shape fixes the
+class of its `rdf:type`, which the caller vouches for), the layout every other figure measures;
+and `gar_validate` under `Typing::Validate`, where rudof's SHACL validator computes the maximal
+valid shape map over every subject and shape, and the writer also saves the shapes as
+`shapes.ttl`. `validate_share` is the share of the validated write spent typing,
+`(gar_validate − gar) / gar_validate`. The two writes must be the same graph, every table, count
+file, information file and mapping byte for byte (Validate's graph document differs only in naming
+`shapes.ttl`), or the run fails. `--validate-scales` limits the scales Validate is measured at, and
+the results file records them in `gar_validate_scales`; `gar_validate` and `validate_share` are
+`null` elsewhere.
 
 On local files (`access_seconds`), SPO and GAR are read by DuckDB, GAR through the mapping's
 triples maps as a `UNION ALL`, all of them (`gar_view`) or only those that can hold the bound

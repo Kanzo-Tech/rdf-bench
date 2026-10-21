@@ -21,13 +21,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use datafusion::arrow::array::{Array as _, Int64Array};
 use datafusion::prelude::{SessionConfig, SessionContext};
 use datafusion::sql::TableReference;
-use futures::stream::BoxStream;
-use object_store::local::LocalFileSystem;
-use object_store::path::Path as StorePath;
-use object_store::{
+use df_object_store::local::LocalFileSystem;
+use df_object_store::path::Path as StorePath;
+use df_object_store::{
     CopyOptions, GetOptions, GetResult, ListResult, MultipartUpload, ObjectMeta, ObjectStore,
     PutMultipartOptions, PutOptions, PutPayload, PutResult, Result,
 };
+use futures::stream::BoxStream;
 use serde_json::{Value, json};
 use zarrs::filesystem::FilesystemStore;
 use zarrs::storage::byte_range::{ByteRange, ByteRangeIterator};
@@ -150,8 +150,7 @@ pub enum Layout<'a> {
 /// The chunks of GraphAr table `name`, as a reader that has read the graph document finds them
 /// with nothing but the store: the table's information file, then its count files, a GET each.
 async fn gar_chunks(store: &Counting, info: &graphar_info::GraphInfo, name: &str) -> Vec<String> {
-    use graphar_parquet::{paths, read_count};
-    let root = StorePath::from("");
+    use graphar_parquet::paths;
     let get = |file: String| async move {
         store
             .get_opts(&StorePath::from(file.as_str()), GetOptions::default())
@@ -161,11 +160,18 @@ async fn gar_chunks(store: &Counting, info: &graphar_info::GraphInfo, name: &str
             .await
             .expect("bytes")
     };
+    // A count file is one little-endian int64 (`graphar_parquet::read_count`, which takes
+    // graphar's object_store, 0.14, where this store is DataFusion's, 0.13): read here, one GET.
+    let read_count = |file: String| async move {
+        let bytes = get(file.clone()).await;
+        let raw: [u8; 8] = bytes[..]
+            .try_into()
+            .unwrap_or_else(|_| panic!("{file}: not a count"));
+        u64::try_from(i64::from_le_bytes(raw)).expect("a count")
+    };
     if let Some(v) = info.vertices.iter().find(|v| v.r#type == name) {
         get(format!("{name}.vertex.yml")).await;
-        let n = read_count(store, &root, &paths::vertex_count(v))
-            .await
-            .expect("vertex_count");
+        let n = read_count(paths::vertex_count(v)).await;
         let group = &v.property_groups[0];
         return (0..n.div_ceil(v.chunk_size))
             .map(|k| paths::vertex_chunk(v, group, k))
@@ -178,14 +184,10 @@ async fn gar_chunks(store: &Counting, info: &graphar_info::GraphInfo, name: &str
         .unwrap_or_else(|| panic!("no table {name}"));
     get(format!("{name}.edge.yml")).await;
     let adj = &e.adj_lists[0];
-    let sources = read_count(store, &root, &paths::edge_vertex_count(e, adj))
-        .await
-        .expect("vertex_count");
+    let sources = read_count(paths::edge_vertex_count(e, adj)).await;
     let mut out = Vec::new();
     for part in 0..sources.div_ceil(e.src_chunk_size) {
-        let edges = read_count(store, &root, &paths::edge_count(e, adj, part))
-            .await
-            .expect("edge_count");
+        let edges = read_count(paths::edge_count(e, adj, part)).await;
         out.extend(
             (0..edges.div_ceil(e.chunk_size)).map(|k| paths::adj_list_chunk(e, adj, part, k)),
         );

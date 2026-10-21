@@ -19,49 +19,60 @@ const XSD: &str = "http://www.w3.org/2001/XMLSchema#";
 const RDF_TYPE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const RDFS_LABEL: &str = "http://www.w3.org/2000/01/rdf-schema#label";
 
-/// The SHACL shapes of the dataset.
+/// The SHACL shapes of the dataset. A shape is a vertex type in graphar-rdf, and every subject
+/// validates against exactly one: each shape fixes its class with a property shape on `rdf:type`
+/// (`sh:hasValue` and `sh:maxCount 1`), which no other shape's subjects satisfy, and refers to
+/// other shapes by `sh:node`, so a reference is an edge type. The shapes are named in their own
+/// namespace by their class's local name, which names the vertex tables.
 pub const SHAPES: &str = r#"@prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix ub: <http://lubm.example.org/> .
+@prefix shape: <http://lubm.example.org/shape/> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-ub:UniversityShape a sh:NodeShape ; sh:targetClass ub:University ;
+shape:University a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:University ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:founded ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
 
-ub:DepartmentShape a sh:NodeShape ; sh:targetClass ub:Department ;
+shape:Department a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:Department ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:subOrganizationOf ; sh:class ub:University ; sh:maxCount 1 ] .
+  sh:property [ sh:path ub:subOrganizationOf ; sh:node shape:University ; sh:maxCount 1 ] .
 
-ub:ProfessorShape a sh:NodeShape ; sh:targetClass ub:Professor ;
+shape:Professor a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:Professor ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:age ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:birthDate ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:homepage ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] ;
   sh:property [ sh:path rdfs:label ; sh:datatype rdf:langString ] ;
-  sh:property [ sh:path ub:worksFor ; sh:class ub:Department ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:teacherOf ; sh:class ub:Course ] .
+  sh:property [ sh:path ub:worksFor ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teacherOf ; sh:node shape:Course ] .
 
-ub:StudentShape a sh:NodeShape ; sh:targetClass ub:Student ;
+shape:Student a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:Student ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:age ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:enrolled ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:memberOf ; sh:class ub:Department ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:advisor ; sh:class ub:Professor ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:takesCourse ; sh:class ub:Course ] .
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:advisor ; sh:node shape:Professor ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:takesCourse ; sh:node shape:Course ] .
 
-ub:CourseShape a sh:NodeShape ; sh:targetClass ub:Course ;
+shape:Course a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:Course ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:credits ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
   sh:property [ sh:path rdfs:label ; sh:datatype rdf:langString ] .
 
-ub:PublicationShape a sh:NodeShape ; sh:targetClass ub:Publication ;
+shape:Publication a sh:NodeShape ;
+  sh:property [ sh:path rdf:type ; sh:hasValue ub:Publication ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:title ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
   sh:property [ sh:path ub:publicationDate ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
-  sh:property [ sh:path ub:publicationAuthor ; sh:class ub:Professor ] .
+  sh:property [ sh:path ub:publicationAuthor ; sh:node shape:Professor ] .
 "#;
 
 /// SplitMix64: a small, fixed, portable generator, so a scale is the same graph everywhere.
@@ -369,5 +380,8 @@ fn cells(term: &Term) -> (String, String) {
 /// Never: the shapes are this crate's.
 #[must_use]
 pub fn schema() -> Schema {
-    shapes::shacl::from_turtle(SHAPES).expect("the shapes")
+    shapes::shacl::from_turtle(SHAPES)
+        .expect("the shapes")
+        .schema()
+        .clone()
 }
