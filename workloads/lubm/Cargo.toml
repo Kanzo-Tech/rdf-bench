@@ -12,7 +12,7 @@ license = "Apache-2.0"
 
 [dependencies]
 # The CSV tables follow the shapes as graphar-rdf reads them.
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "7f1509404746ed0c639aca5194ee8a651fa13f80" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
 oxrdf = "0.3"
 oxttl = "0.2"
 csv = "1"
