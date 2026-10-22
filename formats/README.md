@@ -5,13 +5,14 @@ One RDF graph written and read six ways. One command writes
 measured figure from that file and from nowhere else:
 
 ```sh
-cargo run --release -- --scales 1,10,60 --validate-scales 1,10 --runs 5
+cargo run --release -- --scales 1,10,60 --runs 5 --validate-scales 1,10,60
 ```
 
-Validate is measured at scales 1 and 10 only: at scale 60 (1,022,466 triples) rudof's SHACL
-validator, which `Typing::Validate` runs over every subject and shape, exhausted the 15.7 GiB host
-and was killed by the kernel at 13.9 GB resident, in its first, unmeasured write. Without
-`--validate-scales` every scale is validated.
+Validate is measured at every scale. graphar-rdf validates SHACL in batches of 4096 focus nodes
+since [`4c79402`](https://github.com/Kanzo-Tech/graphar/commit/4c79402b509bdb353404fcef92b1efc8751b0772),
+which is what lets scale 60 (1,022,466 triples) fit on the 15.7 GiB host: the run peaked at 2.8 GB
+resident. Before it, rudof's SHACL validator was run over every subject at once and was killed by
+the kernel at 13.9 GB resident. Without `--validate-scales` every scale is validated.
 
 The file has the shape the [repository README](../README.md#results) gives; each entry of
 `workloads` holds the figures below.
