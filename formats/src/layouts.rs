@@ -1,4 +1,4 @@
-//! The same triples written six ways, each timed and measured on disk.
+//! The same triples written seven ways, each timed and measured on disk.
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -28,6 +28,9 @@ pub struct Written {
     pub gar: PathBuf,
     pub gar_info: graphar_info::GraphInfo,
     pub zarr: PathBuf,
+    pub jelly_file: PathBuf,
+    /// What the Jelly harness measured, its accesses' times and counts among it.
+    pub jelly: crate::jelly::Jelly,
     pub gar_summary: Value,
     pub sizes: Value,
     pub write_seconds: Value,
@@ -202,7 +205,7 @@ fn same_graph(
     );
 }
 
-/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, GAR and Zarr under `dir`.
+/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, GAR, Zarr and Jelly under `dir`.
 /// GAR is written twice when `validate`: under [`Typing::Assume`], the layout measured, and under
 /// [`Typing::Validate`], timed and compared with it.
 pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) -> Written {
@@ -258,6 +261,20 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
     let zarr = dir.join("zarr");
     let (zarr_seconds, ()) = timed(runs, || crate::zarr::write(&zarr, triples));
 
+    let jelly_file = dir.join("data.jelly");
+    let queries = crate::queries::queries();
+    let accesses: Vec<_> = queries.iter().map(crate::queries::Query::jelly).collect();
+    let jelly = crate::jelly::run(&nt, &jelly_file, runs, &accesses);
+    assert_eq!(
+        jelly.triples as u64, summary.triples,
+        "Jelly decodes to every triple"
+    );
+    assert_eq!(
+        jelly.bytes,
+        size(&jelly_file),
+        "the harness's size is the file's"
+    );
+
     let sizes = json!({
         "nt": size(&nt),
         "nt_gz": size(&nt_gz),
@@ -265,6 +282,7 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
         "spo": size(&spo),
         "gar": size(&gar),
         "zarr": size(&zarr),
+        "jelly": size(&jelly_file),
         "zarr_files": files(&zarr),
         "gar_files": files(&gar),
         "gar_mapping_ttl": size(&gar.join(graphar_rdf::MAPPING_FILE)),
@@ -282,6 +300,7 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
         gar,
         gar_info: summary.info.clone(),
         zarr,
+        jelly_file,
         sizes,
         write_seconds: json!({
             "nt_gz": gz_seconds,
@@ -290,7 +309,9 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
             "gar": gar_seconds,
             "gar_validate": gar_validate_seconds,
             "zarr": zarr_seconds,
+            "jelly": jelly.write_seconds,
         }),
+        jelly,
         validate_share: gar_validate_seconds.map(|v| ((v - gar_seconds) / v).max(0.0)),
     }
 }

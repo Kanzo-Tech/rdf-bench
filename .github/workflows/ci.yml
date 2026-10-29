@@ -25,6 +25,14 @@ jobs:
         working-directory: formats
     steps:
       - uses: actions/checkout@v4
+      # Jelly is written and read by Jelly-JVM, in the harness under `jelly/`.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: formats/jelly/pom.xml
+      - run: mvn -B -q -f jelly/pom.xml package
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       # One small run: every layout's count of every access must agree, or it fails.

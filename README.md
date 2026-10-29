@@ -6,7 +6,7 @@ an RDF graph is built, written and read. Each suite writes one results file unde
 
 | suite | measures | owner |
 | --- | --- | --- |
-| [`formats/`](formats) | one graph **written** six ways (N-Triples, N-Triples.gz, HDT, an S/P/O Parquet table, GraphAr through `graphar-rdf`, Zarr): size and write time; and **read** by six accesses, timed locally and counted in requests and bytes over object storage | GraphAr thread |
+| [`formats/`](formats) | one graph **written** seven ways (N-Triples, N-Triples.gz, HDT, an S/P/O Parquet table, GraphAr through `graphar-rdf`, Zarr, Jelly): size and write time; and **read** by six accesses, timed locally and counted in requests and bytes over object storage | GraphAr thread |
 | [`mapping/`](mapping) | the graph **built** from tables: fossil against RMLMapper, Morph-KGC and SDM-RDFizer on the same CSV, with time, memory, output size and triple equivalence | fossil benchmarking thread |
 
 Workloads are shared, so every table of a paper speaks of the same graph:
@@ -19,7 +19,8 @@ Workloads are shared, so every table of a paper speaks of the same graph:
 ## Rules
 
 - **Every suite and workload is its own Cargo (or Python) project**, with its own `[workspace]`
-  and lockfile: none unifies another's DataFusion, Arrow or Parquet.
+  and lockfile: none unifies another's DataFusion, Arrow or Parquet. A JVM harness a suite runs is
+  its own Maven project inside it, every version pinned in its `pom.xml` (`formats/jelly`).
 - **Crates outside this repository are taken by published version or git `rev`, never by path**,
   and the results file names them: what was measured is what the lockfile says.
 - **The counts must agree.** Every engine's or layout's answer to every access, and every graph

@@ -1,24 +1,25 @@
-//! The formats suite: one RDF graph written and read six ways, measured into
+//! The formats suite: one RDF graph written and read seven ways, measured into
 //! `results/formats.json`, the file the paper's `numbers.tex` copies from and from nowhere else:
 //!
 //! ```sh
 //! cargo run --release -- [--scales 1,10,60] [--validate-scales 1,10,60] [--runs 5] [--work DIR] [--out ../results/formats.json]
 //! ```
 //!
-//! For each scale of the synthetic dataset ([`lubm`]) it writes the same triples six ways —
+//! For each scale of the synthetic dataset ([`lubm`]) it writes the same triples seven ways —
 //! N-Triples, N-Triples gzipped, HDT, an S/P/O Parquet table (SPO), GraphAr through `graphar-rdf`
-//! (GAR) and the Zarr layout of the earlier Zarr paper ([`zarr`]) — and records each one's size,
+//! (GAR), the Zarr layout of the earlier Zarr paper ([`zarr`]) and Jelly ([`jelly`]) — and records each one's size,
 //! the time to write it (GAR's under both typings, the caller's shape map by class and rudof's
 //! SHACL validator, and the share of the validated write spent typing), and six
 //! accesses: the triples of one subject, of one predicate, of one predicate and object, a date
 //! range, and the out- and in-neighbourhood of a vertex. Each access is timed on local files (GAR
-//! and SPO read by DuckDB, HDT by the `hdt` crate, Zarr by its layout's reader; N-Triples, which
-//! has no access path, by a full parse), and counted in requests and bytes over object storage,
+//! and SPO read by DuckDB, HDT by the `hdt` crate, Zarr by its layout's reader, Jelly by a full
+//! decode in Jelly-JVM; N-Triples, which has no access path, by a full parse), and counted in requests and bytes over object storage,
 //! cold ([`remote`]). Every layout's answer to every access is counted, and the counts must agree,
 //! or the run fails.
 //!
 //! Every time is the median of `--runs` runs after one unmeasured run.
 
+mod jelly;
 mod layouts;
 mod queries;
 mod remote;
@@ -133,6 +134,7 @@ fn main() {
     let a = args();
     std::fs::create_dir_all(&a.work).expect("the work directory");
     let mut workloads = Vec::new();
+    let mut java = String::new();
     for &scale in &a.scales {
         eprintln!("scale {scale}: generating");
         let triples = lubm::generate(scale);
@@ -145,10 +147,11 @@ fn main() {
             .is_none_or(|v| v.contains(&scale));
         let written = layouts::write_all(&dir, &triples, a.runs, validate);
         eprintln!(
-            "scale {scale}: {} triples written six ways; accessing",
+            "scale {scale}: {} triples written seven ways; accessing",
             triples.len()
         );
         let access = queries::run_all(&dir, &written, a.runs);
+        java.clone_from(&written.jelly.java);
         workloads.push(json!({
             "workload": "lubm",
             "scale": scale,
@@ -198,6 +201,7 @@ fn main() {
             "graphar": graphar(),
             "parquet": "parquet 60 (Rust), zstd level 3 for GAR and SPO",
             "datafusion": "datafusion 54 (Rust), the remote reader of GAR and SPO",
+            "jelly": jelly::versions(&java),
         },
         "workloads": workloads,
     });
