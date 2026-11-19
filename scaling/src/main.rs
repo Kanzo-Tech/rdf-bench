@@ -283,13 +283,15 @@ fn host() -> Value {
     })
 }
 
-/// The graphar source the lockfile pins, as `Kanzo-Tech/graphar@<rev>`.
+/// The graphar this suite pins in its manifest, as `Kanzo-Tech/graphar@<rev>`: the lockfile also
+/// holds the one `lubm` pins for its tables.
 fn graphar() -> String {
-    include_str!("../Cargo.lock")
+    include_str!("../Cargo.toml")
         .lines()
-        .find_map(|l| l.strip_prefix("source = \"git+https://github.com/Kanzo-Tech/graphar"))
-        .and_then(|l| l.rsplit('#').next())
-        .map(|rev| format!("Kanzo-Tech/graphar@{}", rev.trim_end_matches('"')))
+        .find(|l| l.starts_with("graphar-rdf"))
+        .and_then(|l| l.split("rev = \"").nth(1))
+        .and_then(|l| l.split('"').next())
+        .map(|rev| format!("Kanzo-Tech/graphar@{rev}"))
         .unwrap_or_default()
 }
 
