@@ -1,0 +1,24 @@
+[package]
+name = "scaling"
+version = "0.0.0"
+description = "One RDF graph written as GraphAr as it streams in, at growing scales, and read back in parallel: time and peak memory of the write, and how queries over the tables use the cores."
+publish = false
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+# Its own workspace: every suite pins its own versions, and none unifies another's.
+[workspace]
+
+[dependencies]
+lubm = { path = "../workloads/lubm" }
+# 540fe93: the writer that takes a stream grouped by subject and holds no more than a chunk of
+# each type, which is what this suite measures.
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "540fe9302f05372433c4a39f5aed7d22fc0e432c" }
+parquet = { version = "60", default-features = false, features = ["arrow", "zstd"] }
+object_store = { version = "0.14", default-features = false, features = ["fs"] }
+oxrdf = "0.3"
+futures = { version = "0.3", default-features = false, features = ["executor", "std"] }
+serde_json = "1"
+# DuckDB reads the tables, with as many threads as it is given.
+duckdb = { version = "1.10502", features = ["bundled", "parquet"] }

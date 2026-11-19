@@ -7,6 +7,7 @@ an RDF graph is built, written and read. Each suite writes one results file unde
 | suite | measures | owner |
 | --- | --- | --- |
 | [`formats/`](formats) | one graph **written** seven ways (N-Triples, N-Triples.gz, HDT, an S/P/O Parquet table, GraphAr through `graphar-rdf`, Zarr, Jelly): size and write time; and **read** by six accesses, timed locally and counted in requests and bytes over object storage | GraphAr thread |
+| [`scaling/`](scaling) | one graph **written as it streams in**, as GraphAr, from 17,000 to 10 million triples: time and peak memory against holding the triples; and **read** with 1, 2 and 4 threads: a scan and two-hop navigations | GraphAr thread |
 | [`mapping/`](mapping) | the graph **built** from tables: fossil against RMLMapper, Morph-KGC and SDM-RDFizer on the same CSV, with time, memory, output size and triple equivalence | fossil benchmarking thread |
 
 Workloads are shared, so every table of a paper speaks of the same graph:

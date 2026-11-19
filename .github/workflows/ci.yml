@@ -37,3 +37,15 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       # One small run: every layout's count of every access must agree, or it fails.
       - run: cargo run --release --locked -- --scales 1 --runs 1 --out "$RUNNER_TEMP/formats.json"
+
+  scaling:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scaling
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # One small run: the writer writes every triple, and every thread count answers alike.
+      - run: cargo run --release --locked -- --scales 1,2 --threads 1,2 --runs 1 --out "$RUNNER_TEMP/scaling.json"
