@@ -8,8 +8,8 @@
 //! - **A 64-bit hash of each subject (xxh3) is the join key**, taken where the sources are read,
 //!   so every spill after the edge scatter carries integers: a map `hash -> id` per range
 //!   resolves the ends. The hash is never written; two subjects of one hash are refused.
-//! - **The write is by ranges of vertex chunks** with graphar-parquet's `VertexWriter` and
-//!   `EdgeWriter`; the counts and the information files are written once, at the end.
+//! - **The write is by ranges of vertex chunks** with graphar-parquet's `write_vertices` and
+//!   `write_edges`; the counts and the information files are written once, at the end.
 //!
 //! Every stage is a function of its inputs ([`Io::inputs`]) to its outputs ([`Io::append`],
 //! [`Io::output`]): `web/` schedules them on workers, the tests in one thread.
@@ -31,7 +31,7 @@ use graphar_info::{
     AdjListType, AdjacentList, Cardinality, DataType as Gar, EdgeInfo, FileType, GraphInfo,
     InfoVersion, Property, PropertyGroup, VertexInfo,
 };
-use graphar_parquet::{DST_INDEX_COL, EdgeWriter, Options, SRC_INDEX_COL, VertexWriter};
+use graphar_parquet::{DST_INDEX_COL, Options, SRC_INDEX_COL};
 use object_store::memory::InMemory;
 use object_store::path::Path;
 use object_store::{ObjectStore, ObjectStoreExt};
@@ -619,7 +619,7 @@ pub fn s6_write(
     let (vertices, count) = futures::executor::block_on(async {
         let mut vertices = 0;
         if side != "edges" {
-            let mut vw = VertexWriter::new(&store, &root, &vinfo, v0 / p.vertex_chunk, &options)?;
+            let mut range = Vec::new();
             for (run, &first) in runs.into_iter().zip(firsts) {
                 let mut id = first;
                 for batch in decode(run)? {
@@ -633,33 +633,43 @@ pub fn s6_write(
                     let rows = batch
                         .slice((a - lo) as usize, (b - a) as usize)
                         .project(&[sch.index_of("key")?, sch.index_of("name")?])?;
-                    vw.write(&rows).await?;
+                    range.push(rows);
                 }
             }
-            vertices = vw.finish().await?;
+            vertices = graphar_parquet::write_vertices(
+                &store,
+                &root,
+                &vinfo,
+                v0 / p.vertex_chunk,
+                &range,
+                &options,
+            )
+            .await?;
         }
         if side == "vertices" {
             return Ok::<_, Error>((vertices, 0));
         }
-        let mut ew = EdgeWriter::new(
-            &store,
-            &root,
-            &einfo,
-            AdjListType::OrderedBySource,
-            v0..v1.min(n),
-            &options,
-        )?;
+        let mut range = Vec::new();
         for run in edges {
             for batch in decode(run)? {
                 let src = batch.column(0).as_primitive::<Int64Type>().values();
                 let a = src.partition_point(|&s| (s as u64) < v0);
                 let b = src.partition_point(|&s| (s as u64) < v1);
                 if a < b {
-                    ew.write(&batch.slice(a, b - a)).await?;
+                    range.push(batch.slice(a, b - a));
                 }
             }
         }
-        let count = ew.finish().await?;
+        let count = graphar_parquet::write_edges(
+            &store,
+            &root,
+            &einfo,
+            AdjListType::OrderedBySource,
+            v0..v1.min(n),
+            &range,
+            &options,
+        )
+        .await?;
         Ok::<_, Error>((vertices, count))
     })?;
     written += drain(&store, io)?;

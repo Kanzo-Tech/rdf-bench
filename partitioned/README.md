@@ -2,8 +2,8 @@
 
 A graph larger than one wasm instance's memory (4 GiB) written as Apache GraphAr in the browser
 by Web Workers that share nothing. Each worker runs one wasm instance, the spill is Arrow IPC on
-OPFS, and the graph is written by ranges of vertex chunks with graphar-parquet's `VertexWriter`
-and `EdgeWriter`.
+OPFS, and the graph is written by ranges of vertex chunks with graphar-parquet's `write_vertices`
+and `write_edges`.
 
 **A subject's id is its position among the subjects in lexicographic order**, as in HDT's
 dictionary. The ids are computed as follows (E17):
@@ -65,6 +65,13 @@ The runs used 4 workers, one run per row, in Chromium 157 headless on 4 cores an
 | 40M | E18 | 81.9 | 9.0 GiB | 5.6 GiB | 850 MiB |
 | 320M (LZ4, graph discarded) | E17 | 452.7 | 14.7 GiB | 6.6 GiB | 480 MiB |
 | 320M (LZ4, graph discarded) | E18 | 625.3 | 41.9 GiB | 24.9 GiB | 1.1 GiB |
+| 40M (graph discarded), #9's writer | E17 | 38.1 | 2.6 GiB | 0.9 GiB | 461 MiB |
+
+The first four rows ran at graphar `5e115c4`, with streaming range writers. The last ran this
+code, graphar at #9 (`825c138`), whose `write_vertices` and `write_edges` take a range's batches at
+once. It writes the same graph (same print, same edge count). Holding the range costs 36 MiB more
+per worker. Its peak and time are lower because the graph was discarded, so its files never
+reached OPFS.
 
 E17 compares an IRI with the range bounds as strings. E18 compared them as the `u128` of the 16
 bytes after their common prefix (E1), in the scatter and in its sorts. Sorting by string instead of by the `u128` head

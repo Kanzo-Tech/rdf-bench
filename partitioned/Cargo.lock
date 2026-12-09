@@ -395,7 +395,7 @@ dependencies = [
 [[package]]
 name = "graphar-info"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=5e115c421fb5413a589053b724a3741f80279ed4#5e115c421fb5413a589053b724a3741f80279ed4"
+source = "git+https://github.com/Kanzo-Tech/graphar?rev=825c138c1e0d2da655b011757066b16b13db3126#825c138c1e0d2da655b011757066b16b13db3126"
 dependencies = [
  "serde",
  "serde_yaml_ng",
@@ -405,7 +405,7 @@ dependencies = [
 [[package]]
 name = "graphar-parquet"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=5e115c421fb5413a589053b724a3741f80279ed4#5e115c421fb5413a589053b724a3741f80279ed4"
+source = "git+https://github.com/Kanzo-Tech/graphar?rev=825c138c1e0d2da655b011757066b16b13db3126#825c138c1e0d2da655b011757066b16b13db3126"
 dependencies = [
  "arrow-array",
  "arrow-schema",

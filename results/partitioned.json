@@ -1,11 +1,11 @@
 {
   "suite": "partitioned",
   "generated_by": "python3 partitioned/record.py e17-e18.jsonl",
-  "commit": "bc881639022326d077dd3d714ce291bdca594b4c",
-  "dirty": false,
-  "date": "2026-12-09T15:36:07Z",
+  "commit": "c7a80d38199aa77be01a5c9288c369971a9963b2",
+  "dirty": true,
+  "date": "2026-12-09T16:13:11Z",
   "host": {
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "cores": 4,
     "memory_gib": 15.7,
     "os": "Linux 6.18.44-fc-v1422"
@@ -13,7 +13,6 @@
   "runs": 1,
   "timing": "one run per row; wall time of the coordinator from its first stage to the commit, and of each stage",
   "versions": {
-    "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
     "chromium": "157.0.8103.78",
     "arrow": "arrow-rs 60 (IPC, LZ4_FRAME)",
     "parquet": "parquet 60 (Rust)"
@@ -23,6 +22,7 @@
       "workload": "generated",
       "scale": 40000000,
       "triples": 39999991,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E17",
       "variant": "",
       "vertices": 8000000,
@@ -61,6 +61,7 @@
       "workload": "generated",
       "scale": 40000000,
       "triples": 39999991,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E18",
       "variant": "sort by string",
       "vertices": 8000000,
@@ -99,6 +100,7 @@
       "workload": "generated",
       "scale": 320000000,
       "triples": 319999989,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E17",
       "variant": "",
       "vertices": 64000000,
@@ -137,6 +139,7 @@
       "workload": "generated",
       "scale": 320000000,
       "triples": 319999989,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E18",
       "variant": "sort by string",
       "vertices": 64000000,
@@ -175,6 +178,7 @@
       "workload": "generated",
       "scale": 40000000,
       "triples": 39999991,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E18",
       "variant": "sort by head (E1 in the sort)",
       "vertices": 8000000,
@@ -213,6 +217,7 @@
       "workload": "generated",
       "scale": 320000000,
       "triples": 319999989,
+      "graphar": "Kanzo-Tech/graphar@5e115c421fb5413a589053b724a3741f80279ed4",
       "plan": "E18",
       "variant": "sort by head (E1 in the sort)",
       "vertices": 64000000,
@@ -244,6 +249,45 @@
         1140,
         1106,
         1124
+      ],
+      "opfs_quota_gib": 10
+    },
+    {
+      "workload": "generated",
+      "scale": 40000000,
+      "triples": 39999991,
+      "graphar": "Kanzo-Tech/graphar@825c138c1e0d2da655b011757066b16b13db3126",
+      "plan": "E17",
+      "variant": "",
+      "vertices": 8000000,
+      "edges": 39999991,
+      "dropped": 0,
+      "print": "cd546ea959ba2b1b",
+      "workers": 4,
+      "k": 16,
+      "lz4": false,
+      "delta_keys": true,
+      "graph_discarded": true,
+      "seconds": 38.08,
+      "phases_seconds": {
+        "s0_bounds": 0.11,
+        "s1_vertices_scatter": 2.49,
+        "s2_vertices_sort": 3.3,
+        "s2b_write_vertices": 2.14,
+        "s3_edges_scatter_by_dst": 16.44,
+        "s4_dst_to_id_scatter_by_src": 4.5,
+        "s5_src_to_id_sort": 4.67,
+        "s6_write_edges": 3.26,
+        "s7_commit": 0
+      },
+      "spilled_mib": 2676,
+      "written_mib": 976,
+      "opfs_peak_mib": 901,
+      "wasm_mib_per_worker": [
+        461,
+        461,
+        461,
+        461
       ],
       "opfs_quota_gib": 10
     }

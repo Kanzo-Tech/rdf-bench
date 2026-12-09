@@ -16,8 +16,8 @@ doctest = false
 
 [dependencies]
 # The range writers (`VertexWriter`, `EdgeWriter` over a range of vertex chunks).
-graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "5e115c421fb5413a589053b724a3741f80279ed4" }
-graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "5e115c421fb5413a589053b724a3741f80279ed4" }
+graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "825c138c1e0d2da655b011757066b16b13db3126" }
+graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "825c138c1e0d2da655b011757066b16b13db3126" }
 arrow-array = { version = "60", default-features = false }
 arrow-buffer = { version = "60", default-features = false }
 arrow-ipc = { version = "60", default-features = false, features = ["lz4"] }
