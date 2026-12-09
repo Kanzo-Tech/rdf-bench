@@ -1,4 +1,4 @@
-// E17 coordinator: ARGS = {workers, budget_mb, discard?, p: {n, m, vertex_chunk, edge_chunk, lz4, k?, iri, delta_keys}, gen?}
+// The coordinator (E17): ARGS = {workers, budget_mb, discard?, p: {n, m, vertex_chunk, edge_chunk, lz4, k?, delta_keys}, gen?}
 const W = ARGS.workers, p = { ...ARGS.p };
 const root = await navigator.storage.getDirectory();
 for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true });
@@ -31,8 +31,8 @@ const range = (n) => [...Array(n).keys()];
 const res = { workers: W, k: K, p };
 try {
   if (ARGS.gen) { await stage("generate_only", range(W).map((w) => ({ task: { p, stage: "gen", w, workers: W } }))); }
-  p.iri = !!p.iri; p.delta_keys = !!p.delta_keys; p.bounds = [];
-  if (p.iri) p.bounds = (await stage("s0_bounds", [{ task: { p, stage: "s0" } }]))[0].bounds;
+  p.delta_keys = !!p.delta_keys; p.bounds = [];
+  if (K > 1) p.bounds = (await stage("s0_bounds", [{ task: { p, stage: "s0" } }]))[0].bounds;
   const s1 = await stage("s1_vertices_scatter", range(W).map((w) => ({ task: { p, stage: "s1", w, workers: W }, slots: range(K).map((b) => `v_${w}_${b}`) })));
   const counts = range(K).map((b) => s1.reduce((a, r) => a + r.counts[b], 0));
   const offsets = []; let n = 0; for (const c of counts) { offsets.push(n); n += c; }
@@ -51,7 +51,7 @@ try {
   const s7 = await stage("s7_commit", [{ task: { p, stage: "s7", n }, discard: ARGS.discard }]);
   const sum = (rs, f) => rs.reduce((a, r) => a + (r[f] ?? 0), 0);
   Object.assign(res, {
-    ok: true, plan: p.iri ? "E17" : "E16", seconds: +((performance.now() - T0) / 1000).toFixed(2), phases,
+    ok: true, plan: "E17", seconds: +((performance.now() - T0) / 1000).toFixed(2), phases,
     vertices: sum(sv, "vertices"), edges: sum(s6, "edges"), dropped: sum(s4, "dropped") + sum(s5, "dropped"),
     print: s5.reduce((a, r) => (a + BigInt(r.print)) % 2n ** 64n, 0n).toString(16),
     spilled_mb: Math.round((sum(s1, "spilled") + sum(s3, "spilled") + sum(s4, "spilled") + sum(s5, "spilled")) / 2 ** 20),

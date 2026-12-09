@@ -5,7 +5,7 @@ const browser = await chromium.launchPersistentContext(process.env.PROFILE ?? ".
 page.on("console", (m) => console.error(m.text())); page.on("pageerror", (e) => console.error("pageerror", e));
 page.setDefaultTimeout(0);
 await page.goto("http://127.0.0.1:8081/index.html");
-const src = readFileSync(new URL(process.env.PLAN ?? "./e18.js", import.meta.url), "utf8");
+const src = readFileSync(new URL(process.env.PLAN ?? "./e17.js", import.meta.url), "utf8");
 const out = await page.evaluate(`(async () => { const ARGS = ${process.argv[2]}; ${src} })()`);
 console.log(JSON.stringify(out));
 await browser.close();

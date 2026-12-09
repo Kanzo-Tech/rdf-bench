@@ -1,19 +1,18 @@
-//! A graph past one wasm instance's memory, written as Apache GraphAr by tasks that share
-//! nothing, so that Web Workers — one wasm instance each — run them side by side. Two plans for
-//! the same graph, compared in `results/partitioned.json`:
+//! A graph larger than one wasm instance's memory, written as Apache GraphAr by tasks that share
+//! nothing, so that Web Workers — one wasm instance each — run them side by side.
 //!
-//! - **E17** (this module's `s*` stages): ids by IRI order, HDT's, with a 64-bit hash of each
-//!   subject (xxh3) as the join key: after the vertices are sorted, a map `hash -> id` per range
-//!   resolves each edge's ends, and every spill after S3 carries integers. A collision is refused.
-//!   With `iri` false it is E16, whose ids follow the hash.
-//! - **E18** ([`sorted`]): the same ids and the same bytes from an external sort by IRI and
-//!   merge-joins alone.
+//! - **Ids are HDT's**: a subject's id is its position among the subjects in lexicographic
+//!   order. S0 samples the IRIs for the bounds of K ranges; each range is sorted by IRI and
+//!   numbered as GraphAr Spark's `IndexGenerator` does: a count per range, exclusive prefix sums,
+//!   `id = offset + rank`.
+//! - **A 64-bit hash of each subject (xxh3) is the join key**, taken where the sources are read,
+//!   so every spill after the edge scatter carries integers: a map `hash -> id` per range
+//!   resolves the ends. The hash is never written; two subjects of one hash are refused.
+//! - **The write is by ranges of vertex chunks** with graphar-parquet's `VertexWriter` and
+//!   `EdgeWriter`; the counts and the information files are written once, at the end.
 //!
-//! Both number as GraphAr Spark's `IndexGenerator` does: a count per partition, exclusive prefix
-//! sums, `id = offset + rank`. Both write by ranges of vertex chunks with graphar-parquet's
-//! `VertexWriter` and `EdgeWriter`; the counts and the information files are written once, at
-//! the end. Every stage is a function of its inputs ([`Io::inputs`]) to its outputs
-//! ([`Io::append`], [`Io::output`]): `web/` schedules them on workers, the tests in one thread.
+//! Every stage is a function of its inputs ([`Io::inputs`]) to its outputs ([`Io::append`],
+//! [`Io::output`]): `web/` schedules them on workers, the tests in one thread.
 
 use std::sync::{Arc, Mutex};
 
@@ -54,26 +53,17 @@ pub struct Params {
     /// LZ4 on the spill.
     #[serde(default)]
     pub lz4: bool,
-    /// E17: the IRIs that bound the K partitions of the vertices, in order. Empty, a partition is
-    /// a range of the hash and the ids follow the hash (E16); given, a partition is a range of
-    /// IRIs and the ids are the IRIs' lexicographic positions, HDT's.
+    /// The IRIs that bound the K ranges of the subjects, in order (S0).
     #[serde(default)]
     pub bounds: Vec<String>,
-    /// Ids by IRI (E17), with `bounds`; by hash (E16) without.
-    #[serde(default)]
-    pub iri: bool,
     /// The `key` column written `DELTA_BYTE_ARRAY` (front coding), not dictionary-encoded.
     #[serde(default)]
     pub delta_keys: bool,
 }
 
-/// The partition of a subject: its IRI range when the run has bounds, else its hash range.
-fn vpart(p: &Params, key: &str, h: u64) -> usize {
-    if !p.iri {
-        part(h, p.k)
-    } else {
-        p.bounds.partition_point(|b| b.as_str() <= key)
-    }
+/// The range of a subject: the bounds at or below its IRI.
+fn vpart(p: &Params, key: &str) -> usize {
+    p.bounds.partition_point(|b| b.as_str() <= key)
 }
 
 /// S0 — the bounds of `k` IRI ranges, from a systematic sample of the vertex source: what a
@@ -120,11 +110,6 @@ fn edge(j: u64, n: u64) -> (u64, u64) {
 /// The hash a subject is keyed by.
 pub fn hash(s: &str) -> u64 {
     xxhash_rust::xxh3::xxh3_64(s.as_bytes())
-}
-
-/// The partition of a hash: `k` equal ranges.
-fn part(h: u64, k: u64) -> usize {
-    ((u128::from(h) * u128::from(k)) >> 64) as usize
 }
 
 fn slice(count: u64, w: u64, workers: u64) -> std::ops::Range<u64> {
@@ -345,7 +330,7 @@ pub fn s1_vertices(p: &Params, w: u64, workers: u64, io: &mut dyn Io) -> Result<
     for i in slice(p.n, w, workers) {
         let key = key(i);
         let h = hash(&key);
-        let b = vpart(p, &key, h);
+        let b = vpart(p, &key);
         let row = &mut r.builders[b];
         row.0.append_value(h);
         row.1.append_value(&key);
@@ -376,11 +361,7 @@ pub fn s2_number(p: &Params, offset: u64, io: &mut dyn Io) -> Result<(u64, u64)>
     let h = all.column(0).as_primitive::<UInt64Type>().values().to_vec();
     let keys = all.column(1).as_string::<i32>();
     let mut order: Vec<u32> = (0..h.len() as u32).collect();
-    if !p.iri {
-        order.sort_unstable_by_key(|&i| h[i as usize]);
-    } else {
-        order.sort_unstable_by(|&a, &b| keys.value(a as usize).cmp(keys.value(b as usize)));
-    }
+    order.sort_unstable_by(|&a, &b| keys.value(a as usize).cmp(keys.value(b as usize)));
     // The map: each hash with its id, `offset` + its row in `order`, sorted by hash.
     let mut by_hash: Vec<(u64, u64, u32)> = order
         .iter()
@@ -446,10 +427,10 @@ pub fn s3_edges(p: &Params, w: u64, workers: u64, io: &mut dyn Io) -> Result<(u6
         let (ks, kd) = (key(s), key(d));
         let (hs, hd) = (hash(&ks), hash(&kd));
         // Both ends' partitions are known here, where the IRIs are: what travels on is 20 bytes.
-        let b = vpart(p, &kd, hd);
+        let b = vpart(p, &kd);
         r.builders[b].0.append_value(hs);
         r.builders[b].1.append_value(hd);
-        r.builders[b].2.append_value(vpart(p, &ks, hs) as u32);
+        r.builders[b].2.append_value(vpart(p, &ks) as u32);
         r.rows[b] += 1;
         r.flush_if(b, io, true, build)?;
     }
@@ -720,8 +701,6 @@ pub fn generate(p: &Params, w: u64, workers: u64) -> u64 {
     x
 }
 
-pub mod sorted;
-
 // ---------------------------------------------------------------------------------------------
 // The worker's door: one call per task, IO through the four functions the worker defines.
 // ---------------------------------------------------------------------------------------------
@@ -812,26 +791,6 @@ pub fn run_task(task: &str) -> std::result::Result<String, JsError> {
                 serde_json::json!({"written": bytes})
             }
             "s0" => serde_json::json!({"bounds": s0_bounds(p.n, p.k)}),
-            "t1" => {
-                let (counts, bytes) = sorted::vertices(p, t.w, t.workers, io)?;
-                serde_json::json!({"counts": counts, "spilled": bytes})
-            }
-            "t2" => {
-                let (rows, bytes) = sorted::sort_vertices(p, io)?;
-                serde_json::json!({"rows": rows, "spilled": bytes})
-            }
-            "t3" => {
-                let (edges, bytes) = sorted::edges(p, t.w, t.workers, io)?;
-                serde_json::json!({"edges": edges, "spilled": bytes})
-            }
-            "t4" => {
-                let (dropped, bytes) = sorted::by_destination(p, t.offset, io)?;
-                serde_json::json!({"dropped": dropped, "spilled": bytes})
-            }
-            "t5" => {
-                let (edges, dropped, print, bytes) = sorted::by_source(p, t.offset, io)?;
-                serde_json::json!({"edges": edges, "dropped": dropped, "print": print.to_string(), "spilled": bytes})
-            }
             "gen" => serde_json::json!({"x": generate(p, t.w, t.workers).to_string()}),
             s => return Err(format!("no stage `{s}`").into()),
         })
@@ -970,120 +929,7 @@ mod tests {
         (io.out, print)
     }
 
-    /// E18's plan in one thread: the stages the page runs, the same files.
-    fn run_sorted(p: &Params, workers: u64) -> (HashMap<String, Vec<u8>>, u64) {
-        let k = p.k;
-        let mut io = Mem::default();
-        let mut counts = vec![0u64; k as usize];
-        for w in 0..workers {
-            io.task(vec![], (0..k).map(|b| format!("v_{w}_{b}")).collect());
-            let (c, _) = sorted::vertices(p, w, workers, &mut io).unwrap();
-            counts.iter_mut().zip(c).for_each(|(a, b)| *a += b);
-        }
-        let offsets: Vec<u64> = counts
-            .iter()
-            .scan(0, |a, &c| {
-                let o = *a;
-                *a += c;
-                Some(o)
-            })
-            .collect();
-        let n: u64 = counts.iter().sum();
-        for b in 0..k {
-            io.task(
-                vec![(0..workers).map(|w| format!("v_{w}_{b}")).collect()],
-                vec![format!("vs_{b}")],
-            );
-            let rows = sorted::sort_vertices(p, &mut io).unwrap().0;
-            assert_eq!(rows, counts[b as usize]);
-        }
-        // The sorted ranges are read three times: kept by copying.
-        let ranges: Vec<(String, Vec<u8>)> = (0..k)
-            .filter_map(|b| {
-                let f = format!("vs_{b}");
-                io.files.get(&f).map(|v| (f, v.clone()))
-            })
-            .collect();
-        for w in 0..workers {
-            io.task(vec![], (0..k).map(|b| format!("ed_{w}_{b}")).collect());
-            sorted::edges(p, w, workers, &mut io).unwrap();
-        }
-        for b in 0..k {
-            io.task(
-                vec![
-                    vec![format!("vs_{b}")],
-                    (0..workers).map(|w| format!("ed_{w}_{b}")).collect(),
-                ],
-                (0..k).map(|c| format!("es_{b}_{c}")).collect(),
-            );
-            let dropped = sorted::by_destination(p, offsets[b as usize], &mut io)
-                .unwrap()
-                .0;
-            assert_eq!(dropped, 0);
-            io.files.extend(ranges.clone());
-        }
-        let mut print = 0u64;
-        for b in 0..k {
-            io.task(
-                vec![
-                    vec![format!("vs_{b}")],
-                    (0..k).map(|c| format!("es_{c}_{b}")).collect(),
-                ],
-                vec![format!("er_{b}")],
-            );
-            let (_, dropped, p, _) = sorted::by_source(p, offsets[b as usize], &mut io).unwrap();
-            assert_eq!(dropped, 0);
-            print = print.wrapping_add(p);
-            io.files.extend(ranges.clone());
-        }
-        let span = p.vertex_chunk * 2;
-        let mut v0 = 0;
-        while v0 < n {
-            let v1 = (v0 + span).min(n);
-            let parts: Vec<u64> = (0..k)
-                .filter(|&b| {
-                    offsets[b as usize] < v1 && offsets[b as usize] + counts[b as usize] > v0
-                })
-                .collect();
-            let firsts: Vec<u64> = parts.iter().map(|&b| offsets[b as usize]).collect();
-            let groups = vec![
-                parts.iter().map(|b| format!("vs_{b}")).collect::<Vec<_>>(),
-                parts.iter().map(|b| format!("er_{b}")).collect(),
-            ];
-            let kept: Vec<(String, Vec<u8>)> = groups
-                .concat()
-                .into_iter()
-                .filter_map(|g| io.files.get(&g).map(|f| (g.clone(), f.clone())))
-                .collect();
-            io.task(groups, vec![]);
-            s6_write(p, v0, v1, n, &firsts, "", &mut io).unwrap();
-            io.files.extend(kept);
-            v0 = v1;
-        }
-        io.task(vec![], vec![]);
-        s7_commit(p, n, &mut io).unwrap();
-        (io.out, print)
-    }
-
-    /// E18 writes E17's graph, byte for byte, for any K and any number of workers.
-    #[test]
-    fn sorting_alone_writes_the_graph_of_e17() {
-        let (e17, print) = run(&params(1, false, true), 1);
-        let mut e17: Vec<_> = e17.into_iter().collect();
-        e17.sort();
-        for (k, workers, lz4) in [(1, 1, false), (3, 1, false), (7, 4, true), (16, 3, false)] {
-            let (graph, p) = run_sorted(&params(k, lz4, true), workers);
-            assert_eq!(p, print, "k = {k}, workers = {workers}");
-            let mut graph: Vec<_> = graph.into_iter().collect();
-            graph.sort();
-            assert!(
-                graph == e17,
-                "k = {k}, workers = {workers}: the files differ"
-            );
-        }
-    }
-
-    fn params(k: u64, lz4: bool, iri: bool) -> Params {
+    fn params(k: u64, lz4: bool) -> Params {
         let n = 5_000;
         Params {
             n,
@@ -1092,23 +938,16 @@ mod tests {
             vertex_chunk: 512,
             edge_chunk: 2_048,
             lz4,
-            bounds: if iri { s0_bounds(n, k) } else { Vec::new() },
-            delta_keys: iri,
-            iri,
+            bounds: s0_bounds(n, k),
+            delta_keys: true,
         }
     }
 
     #[test]
     fn any_k_and_any_number_of_workers_write_the_same_graph() {
-        for iri in [false, true] {
-            any_k(iri);
-        }
-    }
-
-    fn any_k(iri: bool) {
-        let (one, print) = run(&params(1, false, iri), 1);
+        let (one, print) = run(&params(1, false), 1);
         for (k, workers, lz4) in [(3, 1, false), (7, 4, true), (16, 3, false)] {
-            let (graph, p) = run(&params(k, lz4, iri), workers);
+            let (graph, p) = run(&params(k, lz4), workers);
             assert_eq!(p, print, "k = {k}, workers = {workers}");
             let mut a: Vec<_> = graph.iter().collect();
             let mut b: Vec<_> = one.iter().collect();
@@ -1118,33 +957,23 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_graph_is_the_sources() {
-        for iri in [false, true] {
-            graph_is_sources(iri);
-        }
-    }
-
-    fn graph_is_sources(iri: bool) {
-        use graphar_parquet::{read_adj_list_chunk, read_vertex_chunk};
-        let p = params(5, false, iri);
-        let (graph, _) = run(&p, 2);
+    /// The graph's files in a store, and its subjects in id order.
+    fn read_back(p: &Params, graph: &HashMap<String, Vec<u8>>) -> (InMemory, Vec<String>) {
         let store = InMemory::new();
         futures::executor::block_on(async {
-            for (path, bytes) in &graph {
+            for (path, bytes) in graph {
                 store
                     .put(&Path::from(path.as_str()), bytes.clone().into())
                     .await
                     .unwrap();
             }
         });
-        let (vinfo, einfo, _) = infos(&p);
-        let root = Path::from("");
+        let (vinfo, _, _) = infos(p);
         let mut keys = Vec::new();
         for c in 0..p.n.div_ceil(p.vertex_chunk) {
-            for b in futures::executor::block_on(read_vertex_chunk(
+            for b in futures::executor::block_on(graphar_parquet::read_vertex_chunk(
                 &store,
-                &root,
+                &Path::from(""),
                 &vinfo,
                 &vinfo.property_groups[0],
                 c,
@@ -1160,14 +989,31 @@ mod tests {
                 );
             }
         }
-        assert_eq!(keys.len() as u64, p.n);
-        if iri {
-            // HDT's ids: a subject's id is its position among the subjects in lexicographic order.
-            assert!(
-                keys.windows(2).all(|w| w[0] < w[1]),
-                "the ids follow the IRIs"
-            );
+        (store, keys)
+    }
+
+    /// HDT's ids: a subject's id is its position among the subjects in lexicographic order. The
+    /// subjects of a small graph, sorted, are its vertices in id order, for any K and workers.
+    #[test]
+    fn a_subject_s_id_is_its_position_in_iri_order() {
+        let mut sorted: Vec<String> = (0..params(1, false).n).map(key).collect();
+        sorted.sort();
+        for (k, workers) in [(1, 1), (5, 2), (16, 3)] {
+            let p = params(k, false);
+            let (_, keys) = read_back(&p, &run(&p, workers).0);
+            assert!(keys == sorted, "k = {k}, workers = {workers}");
         }
+    }
+
+    #[test]
+    fn the_graph_is_the_sources() {
+        use graphar_parquet::read_adj_list_chunk;
+        let p = params(5, false);
+        let (graph, _) = run(&p, 2);
+        let (store, keys) = read_back(&p, &graph);
+        let (_, einfo, _) = infos(&p);
+        let root = Path::from("");
+        assert_eq!(keys.len() as u64, p.n);
         let mut written = Vec::new();
         let adj = &einfo.adj_lists[0];
         for part in 0..p.n.div_ceil(p.vertex_chunk) {
