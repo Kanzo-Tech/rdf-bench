@@ -16,11 +16,11 @@ const sides = {};
 for (const route of routes) {
   const [name, ports] = route.split('=');
   const [listen, target] = ports.split(':').map(Number);
-  const side = (sides[name] = { requests: 0, bodyBytes: 0, closedOut: 0, closedIn: 0, live: new Set() });
+  const side = (sides[name] = { requests: 0, retries: 0, bodyBytes: 0, closedOut: 0, closedIn: 0, live: new Set() });
   const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
   const server = http.createServer((req, res) => {
     side.requests += 1;
-    const forward = () => {
+    const forward = (retry) => {
       const up = http.request(
         { host: '127.0.0.1', port: target, method: req.method, path: req.url, headers: req.headers, agent },
         (upRes) => {
@@ -30,12 +30,20 @@ for (const route of routes) {
         },
       );
       up.on('error', (e) => {
-        res.writeHead(502).end(String(e));
+        // A kept-alive connection the server closed as it was reused: send the request again on a
+        // new one, once, as a browser does for an idempotent request. It is still one request.
+        if (retry && up.reusedSocket && !res.headersSent && (req.method === 'GET' || req.method === 'HEAD')) {
+          side.retries += 1;
+          forward(false);
+        }
+        else if (!res.headersSent) res.writeHead(502).end(String(e));
+        else res.destroy(e);
       });
-      req.pipe(up);
+      if (req.method === 'GET' || req.method === 'HEAD') up.end();
+      else req.pipe(up);
     };
-    if (latency > 0) setTimeout(forward, latency);
-    else forward();
+    if (latency > 0) setTimeout(() => forward(true), latency);
+    else forward(true);
   });
   server.keepAliveTimeout = 60_000;
   server.on('connection', (s) => {
@@ -62,7 +70,7 @@ function stats() {
       wireOut += k.bytesWritten - k.baseOut;
       wireIn += k.bytesRead - k.baseIn;
     }
-    out[name] = { requests: s.requests, bytes: wireOut, body_bytes: s.bodyBytes, request_bytes: wireIn };
+    out[name] = { requests: s.requests, retries: s.retries, bytes: wireOut, body_bytes: s.bodyBytes, request_bytes: wireIn };
   }
   return out;
 }
@@ -70,6 +78,7 @@ function stats() {
 function reset() {
   for (const s of Object.values(sides)) {
     s.requests = 0;
+    s.retries = 0;
     s.bodyBytes = 0;
     s.closedOut = 0;
     s.closedIn = 0;

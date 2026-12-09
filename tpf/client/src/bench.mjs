@@ -203,6 +203,7 @@ async function measured(side, server, clientChild, body) {
     ...answer,
     wall_ms: wall,
     requests: stats.requests,
+    retries: stats.retries,
     bytes: stats.bytes,
     body_bytes: stats.body_bytes,
     request_bytes: stats.request_bytes,
