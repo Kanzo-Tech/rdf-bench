@@ -1,0 +1,533 @@
+// The tpf suite: one graph served two ways on this host, and read by two clients through one
+// counting proxy (./proxy.mjs), into `results/tpf.json`:
+//
+//   node src/bench.mjs [--scales 1,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
+//                      [--timeout 900] [--work DIR] [--out ../../results/tpf.json]
+//
+// - TPF: the Linked Data Fragments server (`@ldf/server`, ../server) over the graph's HDT file,
+//   pages of 100, read by Comunica (`@comunica/query-sparql`), which runs SPARQL over TPF.
+// - GAR: the same graph as Apache GraphAr (./write-gar.mjs), served by a static file server that
+//   answers GET, HEAD and byte ranges and nothing else (./static.mjs), read by `@kanzo-tech/graphar`
+//   over DuckDB in the client (./gar.mjs, ./gar_engine.py).
+//
+// Every query of ./workload.mjs is asked by both, `--runs` times each (`--runs-latency` times under
+// an added latency), every run cold: a new
+// Comunica engine, or a new DuckDB that attaches the graph before it queries. And once more as one
+// session per client, the graph attached (or the engine built) once for the whole workload. For each:
+// rows (both must agree, or the run fails), requests and bytes as the proxy counted them, time to the
+// first and the last row, and the CPU time the server's processes spent. With `--latencies`, the
+// proxy holds every request that long first. With `--clients`, that many client processes run the
+// whole workload at once, per approach: wall time and the server's CPU.
+//
+// Each scale's files are made once and kept under the work directory: the N-Triples and shapes by
+// `workloads/lubm`, HDT by hdt-java's rdf2hdt (../hdt), GAR by ./write-gar.mjs.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpus, totalmem } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { Engine, open, sql } from './gar.mjs';
+import { QueryEngine, count, sparql } from './tpf.mjs';
+import { queries } from './workload.mjs';
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+const TPF_SERVER = 18100;
+const STATIC_SERVER = 18101;
+const TPF_PROXY = 18200;
+const GAR_PROXY = 18201;
+const CONTROL = 18299;
+
+function args() {
+  const a = {
+    scales: [1, 60],
+    runs: 3,
+    runsLatency: 1,
+    latencies: [0, 20],
+    clients: [1, 2, 4, 8],
+    timeout: 900,
+    work: '/tmp/rdf-bench-tpf',
+    out: here('../../../results/tpf.json'),
+  };
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i += 2) {
+    const [flag, value] = [argv[i], argv[i + 1]];
+    const list = () => value.split(',').filter(Boolean).map(Number);
+    if (flag === '--scales') a.scales = list();
+    else if (flag === '--runs') a.runs = Number(value);
+    else if (flag === '--runs-latency') a.runsLatency = Number(value);
+    else if (flag === '--latencies') a.latencies = list();
+    else if (flag === '--clients') a.clients = list();
+    else if (flag === '--timeout') a.timeout = Number(value);
+    else if (flag === '--work') a.work = value;
+    else if (flag === '--out') a.out = value;
+    else throw new Error(`unknown flag ${flag}`);
+  }
+  return a;
+}
+
+const log = (...m) => console.error(new Date().toISOString().slice(11, 19), ...m);
+const run = (cmd, argv, opts = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...opts }).toString();
+const sh = (cmd, argv) => {
+  try {
+    return execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '';
+  }
+};
+const median = (xs) => {
+  const s = [...xs].sort((x, y) => x - y);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
+};
+const size = (path) =>
+  statSync(path).isDirectory() ? readdirSync(path).reduce((n, f) => n + size(join(path, f)), 0) : statSync(path).size;
+const files = (path) =>
+  statSync(path).isDirectory() ? readdirSync(path).reduce((n, f) => n + files(join(path, f)), 0) : 1;
+
+// --- The files of a scale -------------------------------------------------------------------
+
+function prepare(work, scale) {
+  const dir = join(work, `lubm-${scale}`);
+  const made = {};
+  if (!existsSync(join(dir, 'data.nt'))) {
+    log(`scale ${scale}: generating`);
+    run('cargo', ['run', '--release', '-q', '--manifest-path', here('../../../workloads/lubm/Cargo.toml'), '--', String(scale), dir]);
+  }
+  const hdt = join(dir, 'data.hdt');
+  if (!existsSync(hdt)) {
+    log(`scale ${scale}: HDT`);
+    const t = performance.now();
+    run('java', ['-cp', `${here('../../hdt/target/lib')}/*`, 'org.rdfhdt.hdt.tools.RDF2HDT', '-rdftype', 'ntriples', join(dir, 'data.nt'), hdt]);
+    made.hdt_seconds = (performance.now() - t) / 1000;
+  }
+  if (!existsSync(join(dir, 'gar', 'lubm.graph.yml'))) {
+    log(`scale ${scale}: GAR`);
+    const out = run('node', ['--max-old-space-size=8192', here('./write-gar.mjs'), dir]);
+    made.gar_seconds = JSON.parse(out).seconds;
+  }
+  return { dir, made };
+}
+
+// --- Servers, the proxy, and the CPU time of a process tree ---------------------------------
+
+function start(cmd, argv, logFile) {
+  const child = spawn(cmd, argv, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const chunks = [];
+  child.stdout.on('data', (c) => chunks.push(c));
+  child.stderr.on('data', (c) => chunks.push(c));
+  child.on('exit', () => writeFileSync(logFile, Buffer.concat(chunks)));
+  return child;
+}
+
+async function ready(url, ms = 120_000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try {
+      await fetch(url);
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  throw new Error(`${url} did not answer`);
+}
+
+/** Every process under `root`, `root` among them. */
+function tree(root) {
+  const children = new Map();
+  for (const p of readdirSync('/proc')) {
+    if (!/^\d+$/.test(p)) continue;
+    try {
+      const stat = readFileSync(`/proc/${p}/stat`, 'utf8');
+      const ppid = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]);
+      if (!children.has(ppid)) children.set(ppid, []);
+      children.get(ppid).push(Number(p));
+    } catch {}
+  }
+  const out = [];
+  const stack = [root];
+  while (stack.length) {
+    const p = stack.pop();
+    out.push(p);
+    stack.push(...(children.get(p) ?? []));
+  }
+  return out;
+}
+
+/** The CPU time every thread of every process under `root` has run, in ms (`schedstat`, ns). */
+function cpuMs(root) {
+  let ns = 0;
+  for (const p of tree(root)) {
+    try {
+      for (const t of readdirSync(`/proc/${p}/task`)) {
+        ns += Number(readFileSync(`/proc/${p}/task/${t}/schedstat`, 'utf8').split(' ')[0]);
+      }
+    } catch {}
+  }
+  return ns / 1e6;
+}
+
+const control = async (path) => (await fetch(`http://127.0.0.1:${CONTROL}/${path}`)).json();
+
+// --- One measurement ------------------------------------------------------------------------
+
+function withTimeout(promise, seconds, onTimeout) {
+  let timer;
+  return Promise.race([
+    promise.finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        onTimeout?.();
+        reject(new Error(`timeout after ${seconds} s`));
+      }, seconds * 1000);
+    }),
+  ]);
+}
+
+/**
+ * Measures `body`: the proxy's counts for `side`, the server's CPU, this process's CPU (and the
+ * DuckDB child's, for GAR), wall time. `body` answers what it measured itself.
+ */
+async function measured(side, server, clientChild, body) {
+  await control('reset');
+  const s0 = cpuMs(server);
+  const c0 = process.cpuUsage();
+  const k0 = clientChild ? cpuMs(clientChild) : 0;
+  const t0 = performance.now();
+  const answer = await body();
+  const wall = performance.now() - t0;
+  const c1 = process.cpuUsage(c0);
+  const k1 = clientChild ? cpuMs(clientChild) : 0;
+  const stats = (await control('stats'))[side];
+  return {
+    ...answer,
+    wall_ms: wall,
+    requests: stats.requests,
+    bytes: stats.bytes,
+    body_bytes: stats.body_bytes,
+    request_bytes: stats.request_bytes,
+    server_cpu_ms: cpuMs(server) - s0,
+    client_cpu_ms: (c1.user + c1.system) / 1000 + (k1 - k0),
+  };
+}
+
+/** The run whose total time is the median, with every run's times beside it. */
+function summary(runs) {
+  const ok = runs.filter((r) => !r.error);
+  if (!ok.length) return { error: runs[0]?.error ?? 'no run' };
+  const mid = median(ok.map((r) => r.total_ms));
+  const pick = ok.find((r) => r.total_ms === mid);
+  return {
+    ...pick,
+    runs_total_ms: ok.map((r) => r.total_ms),
+    runs_requests: ok.map((r) => r.requests),
+    first_ms: median(ok.map((r) => r.first_ms)),
+    server_cpu_ms: median(ok.map((r) => r.server_cpu_ms)),
+    client_cpu_ms: median(ok.map((r) => r.client_cpu_ms)),
+    ...(ok.length < runs.length ? { failed_runs: runs.filter((r) => r.error).map((r) => r.error) } : {}),
+  };
+}
+
+// --- The two approaches, cold and as a session -----------------------------------------------
+
+async function tpfCold(q, servers, a) {
+  const engine = new QueryEngine();
+  try {
+    return await measured('tpf', servers.tpf.pid, null, () =>
+      withTimeout(count(engine, servers.tpfUrl, sparql(q)), a.timeout),
+    );
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+let gar = null;
+const garEngine = () => (gar ??= new Engine());
+
+async function garCold(q, servers, a) {
+  const engine = garEngine();
+  await engine.reset();
+  try {
+    return await measured('gar', servers.static.pid, engine.pid, () =>
+      withTimeout(
+        (async () => {
+          const t0 = performance.now();
+          const graph = await open(engine, servers.garUrl);
+          const attachMs = performance.now() - t0;
+          const attach = (await control('stats')).gar;
+          const r = await engine.count(sql(graph, q));
+          const total = performance.now() - t0;
+          return {
+            rows: r.rows,
+            first_ms: r.first_ms === null ? null : attachMs + r.first_ms,
+            total_ms: total,
+            attach: { ms: attachMs, requests: attach.requests, bytes: attach.bytes },
+            query_ms: r.total_ms,
+          };
+        })(),
+        a.timeout,
+        () => {
+          engine.kill();
+          gar = null;
+        },
+      ),
+    );
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/** The whole workload as one session per approach: what each query costs once set up. */
+async function sessions(servers, a) {
+  const out = { tpf: {}, gar: {} };
+  const engine = new QueryEngine();
+  for (const q of queries) {
+    try {
+      out.tpf[q.name] = await measured('tpf', servers.tpf.pid, null, () =>
+        withTimeout(count(engine, servers.tpfUrl, sparql(q)), a.timeout),
+      );
+    } catch (e) {
+      out.tpf[q.name] = { error: e.message };
+    }
+  }
+  const g = garEngine();
+  await g.reset();
+  const t0 = performance.now();
+  let graph;
+  out.gar_attach = await measured('gar', servers.static.pid, g.pid, async () => {
+    graph = await open(g, servers.garUrl);
+    return { total_ms: performance.now() - t0 };
+  });
+  for (const q of queries) {
+    try {
+      out.gar[q.name] = await measured('gar', servers.static.pid, g.pid, () =>
+        withTimeout(g.count(sql(graph, q)), a.timeout, () => {
+          g.kill();
+          gar = null;
+        }),
+      );
+    } catch (e) {
+      out.gar[q.name] = { error: e.message };
+    }
+  }
+  return out;
+}
+
+/** `n` client processes running the workload at once against one approach. */
+async function concurrent(approach, n, servers, a) {
+  const base = approach === 'tpf' ? servers.tpfUrl : servers.garUrl;
+  const children = [];
+  for (let i = 0; i < n; i++) {
+    const child = spawn('node', [here('./client.mjs'), approach, base], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+    children.push({ child, lines });
+  }
+  for (const c of children) {
+    const { value } = await c.lines.next();
+    if (value !== 'ready') throw new Error(`a client said ${value}`);
+  }
+  const server = approach === 'tpf' ? servers.tpf.pid : servers.static.pid;
+  try {
+    return await measured(approach, server, null, () =>
+      withTimeout(
+        (async () => {
+          const t0 = performance.now();
+          for (const c of children) c.child.stdin.write('go\n');
+          const results = await Promise.all(children.map(async (c) => JSON.parse((await c.lines.next()).value)));
+          return { total_ms: performance.now() - t0, client_ms: results.map((r) => r.ms), rows: results.map((r) => r.rows) };
+        })(),
+        a.timeout * queries.length,
+        () => children.forEach((c) => c.child.kill()),
+      ),
+    );
+  } catch (e) {
+    children.forEach((c) => c.child.kill());
+    return { error: e.message };
+  }
+}
+
+// --- A scale --------------------------------------------------------------------------------
+
+async function scale(a, s) {
+  const { dir, made } = prepare(a.work, s);
+  const triples = readFileSync(join(dir, 'data.nt'), 'utf8').split('\n').filter(Boolean).length;
+  const config = join(dir, 'ldf.json');
+  writeFileSync(
+    config,
+    JSON.stringify(
+      {
+        '@context': 'https://linkedsoftwaredependencies.org/bundles/npm/@ldf/server/^3.0.0/components/context.jsonld',
+        '@id': 'urn:ldf-server:my',
+        import: 'preset-qpf:config-defaults.json',
+        title: 'LUBM',
+        baseURL: `http://127.0.0.1:${TPF_PROXY}/`,
+        port: TPF_SERVER,
+        workers: 1,
+        datasources: [
+          {
+            '@id': 'urn:ldf-server:lubm',
+            '@type': 'HdtDatasource',
+            datasourceTitle: 'LUBM',
+            datasourcePath: 'lubm',
+            hdtFile: join(dir, 'data.hdt'),
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+  log(`scale ${s}: ${triples} triples; starting the servers`);
+  const servers = {
+    tpf: start('node', [here('../../server/node_modules/@ldf/server/bin/ldf-server'), config], join(dir, 'ldf.log')),
+    static: start('node', [here('./static.mjs'), dir, String(STATIC_SERVER)], join(dir, 'static.log')),
+    proxy: start(
+      'node',
+      [here('./proxy.mjs'), String(CONTROL), `tpf=${TPF_PROXY}:${TPF_SERVER}`, `gar=${GAR_PROXY}:${STATIC_SERVER}`],
+      join(dir, 'proxy.log'),
+    ),
+    tpfUrl: `http://127.0.0.1:${TPF_PROXY}/lubm`,
+    garUrl: `http://127.0.0.1:${GAR_PROXY}/gar`,
+  };
+  try {
+    await ready(`http://127.0.0.1:${CONTROL}/stats`);
+    await ready(`http://127.0.0.1:${TPF_SERVER}/lubm`);
+    await ready(`http://127.0.0.1:${STATIC_SERVER}/gar/lubm.graph.yml`);
+    // The HDT index (`data.hdt.index.v1-1`) is made when the server first opens the file.
+    const index = readdirSync(dir).find((f) => f.startsWith('data.hdt.index'));
+
+    const byLatency = {};
+    for (const latency of a.latencies) {
+      await control(`latency?ms=${latency}`);
+      log(`scale ${s}, latency ${latency} ms`);
+      const cold = {};
+      for (const q of queries) {
+        const tpfRuns = [];
+        const garRuns = [];
+        for (let r = 0; r < (latency === 0 ? a.runs : a.runsLatency); r++) {
+          tpfRuns.push(await tpfCold(q, servers, a));
+          garRuns.push(await garCold(q, servers, a));
+        }
+        const tpf = summary(tpfRuns);
+        const garS = summary(garRuns);
+        const counts = [...tpfRuns, ...garRuns].filter((r) => !r.error).map((r) => r.rows);
+        if (new Set(counts).size > 1) throw new Error(`${q.name} at scale ${s}: the counts differ, ${counts}`);
+        cold[q.name] = { rows: counts[0] ?? null, tpf, gar: garS };
+        log(
+          `  ${q.name}: ${counts[0]} rows; TPF ${tpf.requests} req ${tpf.bytes} B ${tpf.total_ms?.toFixed(0)} ms; ` +
+            `GAR ${garS.requests} req ${garS.bytes} B ${garS.total_ms?.toFixed(0)} ms`,
+        );
+      }
+      log(`scale ${s}, latency ${latency} ms: sessions`);
+      const session = await sessions(servers, a);
+      for (const q of queries) {
+        for (const side of ['tpf', 'gar']) {
+          const r = session[side][q.name];
+          if (!r.error && cold[q.name].rows !== null && r.rows !== cold[q.name].rows)
+            throw new Error(`${q.name} at scale ${s}: ${side}'s session counted ${r.rows}`);
+        }
+      }
+      byLatency[latency] = { cold, session };
+    }
+
+    await control('latency?ms=0');
+    const concurrency = {};
+    for (const n of a.clients) {
+      for (const approach of ['tpf', 'gar']) {
+        log(`scale ${s}: ${n} ${approach} clients at once`);
+        const r = await concurrent(approach, n, servers, a);
+        if (!r.error) {
+          for (const rows of r.rows) {
+            for (const q of queries) {
+              const want = byLatency[a.latencies[0]].cold[q.name].rows;
+              if (want !== null && rows[q.name] !== want) throw new Error(`${q.name}: a ${approach} client counted ${rows[q.name]}`);
+            }
+          }
+          delete r.rows;
+        }
+        // The clients are other processes: this one's CPU is none of theirs.
+        delete r.client_cpu_ms;
+        (concurrency[n] ??= {})[approach] = r;
+      }
+    }
+    return {
+      workload: 'lubm',
+      scale: s,
+      triples,
+      size_bytes: {
+        nt: size(join(dir, 'data.nt')),
+        hdt: size(join(dir, 'data.hdt')),
+        hdt_index: index ? size(join(dir, index)) : null,
+        gar: size(join(dir, 'gar')),
+        gar_files: files(join(dir, 'gar')),
+      },
+      write_seconds: { hdt: made.hdt_seconds ?? null, gar: made.gar_seconds ?? null },
+      latency: byLatency,
+      concurrency,
+    };
+  } finally {
+    for (const k of ['tpf', 'static', 'proxy']) servers[k].kill();
+    gar?.close();
+    gar = null;
+  }
+}
+
+// --- Where it ran, and the file -----------------------------------------------------------------
+
+function versions() {
+  const pkg = (p) => JSON.parse(readFileSync(here(p), 'utf8')).version;
+  const engine = new Engine();
+  return engine.version().then((v) => {
+    engine.close();
+    return {
+      node: process.version,
+      '@ldf/server': pkg('../../server/node_modules/@ldf/server/package.json'),
+      '@ldf/datasource-hdt': pkg('../../server/node_modules/@ldf/datasource-hdt/package.json'),
+      hdt: `${pkg('../../server/node_modules/hdt/package.json')} (Node bindings of hdt-cpp)`,
+      'hdt-java': '3.0.10 (rdf2hdt)',
+      java: sh('java', ['-version']) || sh('sh', ['-c', 'java -version 2>&1 | grep version']),
+      '@comunica/query-sparql': pkg('../node_modules/@comunica/query-sparql/package.json'),
+      '@kanzo-tech/graphar': pkg('../node_modules/@kanzo-tech/graphar/package.json'),
+      'graphar-rdf': 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.2, a78f514)',
+      duckdb: `${v.duckdb} (Python)`,
+      fsspec: v.fsspec,
+      python: sh(here('../.venv/bin/python'), ['--version']),
+    };
+  });
+}
+
+function host() {
+  const memory = Math.round((totalmem() / 2 ** 30) * 10) / 10;
+  return { cpu: cpus()[0]?.model, cores: cpus().length, memory_gib: memory, os: sh('uname', ['-sr']) };
+}
+
+const a = args();
+const workloads = [];
+for (const s of a.scales) workloads.push(await scale(a, s));
+const repo = here('../../..');
+const generatedBy = `node src/bench.mjs (in tpf/client/) ${process.argv
+  .slice(2)
+  .join(' ')
+  .replace(/--(work|out) \S+ ?/g, '')}`.trim();
+const results = {
+  suite: 'tpf',
+  generated_by: generatedBy,
+  commit: sh('git', ['-C', repo, 'rev-parse', 'HEAD']),
+  dirty: sh('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=no']) !== '',
+  date: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+  host: host(),
+  runs: a.runs,
+  runs_latency: a.runsLatency,
+  gar_chunk_size: 65536,
+  gar_compression: "SNAPPY, @kanzo-tech/graphar/write's only codec",
+  timing:
+    'cold: the median of `runs` runs (`runs_latency` under an added latency) by total time, each with a new client (a new Comunica engine; a new DuckDB that attaches the graph first); session: one run, one client for the whole workload; localhost, through the counting proxy',
+  page_size: 100,
+  timeout_seconds: a.timeout,
+  versions: await versions(),
+  queries: Object.fromEntries(queries.map((q) => [q.name, sparql(q)])),
+  workloads,
+};
+writeFileSync(a.out, `${JSON.stringify(results, null, 2)}\n`);
+log(`wrote ${a.out}`);
+process.exit(0);
