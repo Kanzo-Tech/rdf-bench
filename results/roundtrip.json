@@ -1,0 +1,1305 @@
+{
+ "suite": "roundtrip",
+ "generated_by": "python3 -I roundtrip/run.py --scales 1,10,60 --pg host=127.0.0.1 port=5432 user=postgres --rmlmapper roundtrip/.tools/rmlmapper-8.1.0-r380-all.jar",
+ "commit": "c85bcc9fa4d3174fac8d1526089254fe2a503ae7",
+ "dirty": false,
+ "date": "2026-12-09T21:28:35Z",
+ "host": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 4,
+  "memory_gib": 15.7,
+  "os": "Linux 6.18.44-fc-v1422"
+ },
+ "runs": 1,
+ "timing": "one run; a processor's seconds are its wall time, without rdflib's parse of its output (graphar-rdf/read: the in-process read alone); write_seconds is graphar-rdf's write in process; load_seconds loads the tables into each database",
+ "versions": {
+  "graphar-rdf": "Kanzo-Tech/graphar@a78f514be23b90cc3b0354bfbc4cfcb20130f981 (Cargo.lock)",
+  "conformance/rml/run.py": "Kanzo-Tech/graphar@a78f514be23b90cc3b0354bfbc4cfcb20130f981, sha256 717cc6a208ed01a7edca045d3051d5cb07143792936b12c31f1b85fe58034d38",
+  "python": "3.13.18",
+  "morph-kgc": "2.10.0",
+  "rdflib": "7.2.1",
+  "duckdb": "1.5.6",
+  "duckdb-engine": "0.17.0",
+  "psycopg2-binary": "2.9.13",
+  "SQLAlchemy": "2.1.10",
+  "pandas": "2.3.3",
+  "postgresql": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "rmlmapper": "rmlmapper-8.1.0-r380-all.jar",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17"
+ },
+ "workloads": [
+  {
+   "workload": "quijote",
+   "shapes": "roundtrip/corpus/quijote.shex",
+   "data": "roundtrip/corpus/quijote.ttl",
+   "note": "the paper's running example; must round-trip exactly",
+   "triples": 15,
+   "triples_written": 15,
+   "write_seconds": 0.00146857,
+   "vertices": [
+    {
+     "rows": 2,
+     "type": "Character"
+    },
+    {
+     "rows": 2,
+     "type": "Mount"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 2,
+     "type": "Character_rides_Mount"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 15,
+     "seconds": 0.000418713,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 15,
+     "seconds": 1.6753852410001855,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 15,
+     "seconds": 1.6334102889995847,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 15,
+     "seconds": 1.2942667430002075,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 15,
+     "seconds": 1.3613740160003545,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 15,
+     "seconds": 2.4195661139997355,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 15,
+     "seconds": 2.7679569890001403,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.017278955999699974,
+    "postgresql": 0.06604994899998928
+   }
+  },
+  {
+   "workload": "quijote-050",
+   "shapes": "roundtrip/corpus/quijote.shex",
+   "data": "roundtrip/corpus/quijote-050.ttl",
+   "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms",
+   "triples": 15,
+   "triples_written": 15,
+   "write_seconds": 0.001272062,
+   "vertices": [
+    {
+     "rows": 2,
+     "type": "Character"
+    },
+    {
+     "rows": 2,
+     "type": "Mount"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 2,
+     "type": "Character_rides_Mount"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 15,
+     "seconds": 0.000348988,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 15,
+     "seconds": 1.6958272679999027,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 15,
+     "seconds": 1.4431571989998702,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 15,
+     "seconds": 1.2635328850001315,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 15,
+     "seconds": 1.3042122759993617,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 15,
+     "seconds": 2.2242819390003206,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 15,
+     "seconds": 2.481165669999882,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 1,
+      "extra_count": 1,
+      "missing": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"050\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<http://ex.org/quijote> <http://ex.org/age> \"50\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.01586128799999642,
+    "postgresql": 0.06909738800004561
+   }
+  },
+  {
+   "workload": "people-shex",
+   "shapes": "roundtrip/corpus/people.shex",
+   "data": "roundtrip/corpus/people.ttl",
+   "note": "graphar-rdf's test fixture (crates/graphar-rdf/tests/data@a78f514), ShEx",
+   "triples": 31,
+   "triples_written": 31,
+   "write_seconds": 0.002845848,
+   "vertices": [
+    {
+     "rows": 1,
+     "type": "Organization"
+    },
+    {
+     "rows": 4,
+     "type": "Person"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 4,
+     "type": "Person_knows_Person"
+    },
+    {
+     "edges": 2,
+     "type": "Person_worksFor_Organization"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 31,
+     "seconds": 0.000806133,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 31,
+     "seconds": 1.5160839579998537,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 31,
+     "seconds": 1.681122081999547,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 31,
+     "seconds": 2.1019851779997225,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 31,
+     "seconds": 1.9174100540003565,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 31,
+     "seconds": 2.3548783510004796,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 3,
+      "extra_count": 3,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": true,
+      "defects": {
+       "F5": 2
+      },
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ]
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 31,
+     "seconds": 2.3708198499998616,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 3,
+      "extra_count": 3,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": true,
+      "defects": {
+       "F5": 2
+      },
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ]
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.021250960000088526,
+    "postgresql": 0.0652230190003138
+   }
+  },
+  {
+   "workload": "people-shacl",
+   "shapes": "roundtrip/corpus/people.shacl.ttl",
+   "data": "roundtrip/corpus/people.ttl",
+   "note": "graphar-rdf's test fixture (crates/graphar-rdf/tests/data@a78f514), SHACL",
+   "triples": 31,
+   "triples_written": 31,
+   "write_seconds": 0.002208336,
+   "vertices": [
+    {
+     "rows": 1,
+     "type": "Organization"
+    },
+    {
+     "rows": 4,
+     "type": "Person"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 4,
+     "type": "Person_knows_Person"
+    },
+    {
+     "edges": 2,
+     "type": "Person_worksFor_Organization"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 31,
+     "seconds": 0.000643439,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 31,
+     "seconds": 1.6094308110000384,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 31,
+     "seconds": 1.8516902710002796,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 31,
+     "seconds": 1.6548994660001881,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 31,
+     "seconds": 1.7798433630000545,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 31,
+     "seconds": 2.6501432069999282,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 3,
+      "extra_count": 3,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": true,
+      "defects": {
+       "F5": 2
+      },
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ]
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 31,
+     "seconds": 2.7968353430001116,
+     "as_written": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": false,
+      "defects": {},
+      "missing_count": 3,
+      "extra_count": 3,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+     },
+     "canonical": {
+      "isomorphic": false,
+      "rdflib_to_isomorphic": false,
+      "explained": true,
+      "defects": {
+       "F5": 2
+      },
+      "missing_count": 2,
+      "extra_count": 2,
+      "missing": [
+       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ],
+      "extra": [
+       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
+       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
+      ]
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.019554173000415176,
+    "postgresql": 0.06330098800026462
+   }
+  },
+  {
+   "workload": "lubm",
+   "scale": 1,
+   "shapes": "roundtrip/out/lubm-1/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-1/input/data.nt",
+   "note": "workloads/lubm, SHACL",
+   "triples": 17027,
+   "triples_written": 17027,
+   "write_seconds": 0.038586092,
+   "vertices": [
+    {
+     "rows": 300,
+     "type": "Course"
+    },
+    {
+     "rows": 15,
+     "type": "Department"
+    },
+    {
+     "rows": 150,
+     "type": "Professor"
+    },
+    {
+     "rows": 450,
+     "type": "Publication"
+    },
+    {
+     "rows": 1200,
+     "type": "Student"
+    },
+    {
+     "rows": 1,
+     "type": "University"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 15,
+     "type": "Department_subOrganizationOf_University"
+    },
+    {
+     "edges": 295,
+     "type": "Professor_teacherOf_Course"
+    },
+    {
+     "edges": 150,
+     "type": "Professor_worksFor_Department"
+    },
+    {
+     "edges": 838,
+     "type": "Publication_publicationAuthor_Professor"
+    },
+    {
+     "edges": 1200,
+     "type": "Student_advisor_Professor"
+    },
+    {
+     "edges": 1200,
+     "type": "Student_memberOf_Department"
+    },
+    {
+     "edges": 3396,
+     "type": "Student_takesCourse_Course"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 17027,
+     "seconds": 0.012185545,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 17027,
+     "seconds": 1.903713229999994,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 17027,
+     "seconds": 2.3459228149995397,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 17027,
+     "seconds": 1.902926281999953,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 17027,
+     "seconds": 2.0814328899996326,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 17027,
+     "seconds": 2.604125646999819,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 17027,
+     "seconds": 2.4406522750000477,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.03328989500005264,
+    "postgresql": 0.6918145209997419
+   }
+  },
+  {
+   "workload": "lubm",
+   "scale": 10,
+   "shapes": "roundtrip/out/lubm-10/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-10/input/data.nt",
+   "note": "workloads/lubm, SHACL",
+   "triples": 170442,
+   "triples_written": 170442,
+   "write_seconds": 0.321877148,
+   "vertices": [
+    {
+     "rows": 3000,
+     "type": "Course"
+    },
+    {
+     "rows": 150,
+     "type": "Department"
+    },
+    {
+     "rows": 1500,
+     "type": "Professor"
+    },
+    {
+     "rows": 4500,
+     "type": "Publication"
+    },
+    {
+     "rows": 12000,
+     "type": "Student"
+    },
+    {
+     "rows": 10,
+     "type": "University"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 150,
+     "type": "Department_subOrganizationOf_University"
+    },
+    {
+     "edges": 2924,
+     "type": "Professor_teacherOf_Course"
+    },
+    {
+     "edges": 1500,
+     "type": "Professor_worksFor_Department"
+    },
+    {
+     "edges": 8408,
+     "type": "Publication_publicationAuthor_Professor"
+    },
+    {
+     "edges": 12000,
+     "type": "Student_advisor_Professor"
+    },
+    {
+     "edges": 12000,
+     "type": "Student_memberOf_Department"
+    },
+    {
+     "edges": 34130,
+     "type": "Student_takesCourse_Course"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 170442,
+     "seconds": 0.096564523,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 170442,
+     "seconds": 3.282758494999598,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 170442,
+     "seconds": 3.9188414929999453,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 170442,
+     "seconds": 3.9089364659998864,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 170442,
+     "seconds": 3.0125080529987827,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 170442,
+     "seconds": 5.2412730129999545,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 170442,
+     "seconds": 5.910514164000233,
+     "as_written": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true,
+      "rdflib_to_isomorphic": true
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.05703460799986715,
+    "postgresql": 5.516210233000038
+   }
+  },
+  {
+   "workload": "lubm",
+   "scale": 60,
+   "shapes": "roundtrip/out/lubm-60/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-60/input/data.nt",
+   "note": "workloads/lubm, SHACL",
+   "triples": 1022466,
+   "triples_written": 1022466,
+   "write_seconds": 2.099207641,
+   "vertices": [
+    {
+     "rows": 18000,
+     "type": "Course"
+    },
+    {
+     "rows": 900,
+     "type": "Department"
+    },
+    {
+     "rows": 9000,
+     "type": "Professor"
+    },
+    {
+     "rows": 27000,
+     "type": "Publication"
+    },
+    {
+     "rows": 72000,
+     "type": "Student"
+    },
+    {
+     "rows": 60,
+     "type": "University"
+    }
+   ],
+   "edges": [
+    {
+     "edges": 900,
+     "type": "Department_subOrganizationOf_University"
+    },
+    {
+     "edges": 17542,
+     "type": "Professor_teacherOf_Course"
+    },
+    {
+     "edges": 9000,
+     "type": "Professor_worksFor_Department"
+    },
+    {
+     "edges": 50425,
+     "type": "Publication_publicationAuthor_Professor"
+    },
+    {
+     "edges": 72000,
+     "type": "Student_advisor_Professor"
+    },
+    {
+     "edges": 72000,
+     "type": "Student_memberOf_Department"
+    },
+    {
+     "edges": 204619,
+     "type": "Student_takesCourse_Course"
+    }
+   ],
+   "runs": {
+    "graphar-rdf/read": {
+     "triples_read": 1022466,
+     "seconds": 0.551245468,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/rml": {
+     "triples_read": 1022466,
+     "seconds": 9.401767298000777,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/duckdb/r2rml": {
+     "triples_read": 1022466,
+     "seconds": 7.9146586350007055,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/rml": {
+     "triples_read": 1022466,
+     "seconds": 8.82991789299922,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "morph-kgc/postgresql/r2rml": {
+     "triples_read": 1022466,
+     "seconds": 8.094305072999305,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/rml": {
+     "triples_read": 1022466,
+     "seconds": 21.822238335999828,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    },
+    "rmlmapper/postgresql/r2rml": {
+     "triples_read": 1022466,
+     "seconds": 25.01688237899907,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
+    }
+   },
+   "load_seconds": {
+    "duckdb": 0.32923735399981524,
+    "postgresql": 38.04842942799951
+   }
+  }
+ ]
+}

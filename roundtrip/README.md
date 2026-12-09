@@ -74,3 +74,13 @@ graphs of a million triples side by side and was killed by the kernel on the 15.
   differs.
 
 One run; the times are a single measurement on the host the file names, not a benchmark.
+
+## The run in `results/roundtrip.json`
+
+Every one of the 49 runs (7 graphs × 7 runs) round-trips: `canonical` is isomorphic, but for
+RMLMapper on `people-*`, whose only differences are its two F5 booleans (`"t"`/`"f"` read from
+PostgreSQL for `true`/`false`), which run.py explains. `as_written` is isomorphic for `quijote` and
+LUBM at every scale, and differs exactly where the input holds a non-canonical literal:
+`quijote-050` (`"050"` comes back `"50"`) and `people-*` (`"031"` → `"31"`, `"0"` → `"false"`),
+for every reader, graphar-rdf's own included. Another suite's benchmark was running on the same
+host during the run, so the seconds are indicative only.
