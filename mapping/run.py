@@ -386,7 +386,9 @@ def main():
                         # A failure or a timeout is a result, and repeating it buys nothing.
                         failed.add(engine)
                         (a.out / f"{w.name}-{n}-{engine}.stderr").write_text(r["stderr"])
-                    elif rep == a.repeat and n <= a.verify_max and out.endswith(".nt"):
+                    elif n <= a.verify_max and out.endswith(".nt"):
+                        # Every clean run's output overwrites the last, so an engine that times
+                        # out on a later repetition is still compared on the one that finished.
                         shutil.copy(run / out, keep / f"{engine}.nt")
             if n <= a.verify_max and "fossil" in wanted:
                 verify(run, w, n, a, keep, vlog)
