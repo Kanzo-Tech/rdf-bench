@@ -89,3 +89,8 @@ A query that runs past `--timeout` (900 s) is recorded with its error and no fig
 - The GAR client's HTTP is not httpfs's (above).
 - GAR is written in Snappy, formats/'s GAR in zstd: `@kanzo-tech/graphar/write` sets no codec.
 - TPF's HDT is made by hdt-java and read by hdt-cpp; formats/'s by the `hdt` crate.
+- At scale 60, 4 and 8 Comunica clients at once did not finish, and the results file holds the
+  error for them: the host's memory limit (15.7 GiB) was reached and the kernel's OOM killer ended
+  Comunica client processes of 1.6 and 3.0 GB resident (`lubm_q2` joins 72,000 students in the
+  client), and with 8 the server also reset connections (the proxy's 502s). The bench reports such
+  a client only as having answered no result.
