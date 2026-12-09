@@ -65,23 +65,45 @@ def rdf11(g):
 
 
 def read_raw(path, fmt=None):
+    """The triples of `path` as a set, with RDF 1.1's identity of simple literals applied."""
     g = Graph()
     g.parse(str(path), format=fmt or ("nt" if str(path).endswith(".nt") else "turtle"))
     if any(isinstance(x, BNode) for t in g for x in t):
         sys.exit(f"{path}: has blank nodes, which this comparison does not expect")
-    return rdf11(g)
+    out = set()
+    for chunk in chunks(g):
+        out |= set(rdf11(chunk))
+    return out
 
 
-# run.py's runners parse each output through its module-level `parse`; this keeps the graph as
-# written beside the canonical one, and the seconds spent parsing, which are not the processor's.
+def chunks(triples, n=100_000):
+    batch = []
+    for t in triples:
+        batch.append(t)
+        if len(batch) == n:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+
+def canonical(triples):
+    """run.py's `canon`, applied a chunk at a time so that no graph of a million triples is held."""
+    out = set()
+    for chunk in chunks(triples):
+        out |= set(rml.canon(chunk))
+    return out
+
+
+# run.py's runners parse each output through its module-level `parse`; this keeps the triples as
+# written beside the canonical ones, and the seconds spent parsing, which are not the processor's.
 CAPTURED = {}
-_parse = rml.parse
 
 
 def capturing_parse(path, fmt=None):
     start = time.perf_counter()
     CAPTURED["raw"] = read_raw(path, fmt)
-    out = rml.canon(CAPTURED["raw"])
+    out = canonical(CAPTURED["raw"])
     CAPTURED["parse_seconds"] = time.perf_counter() - start
     return out
 
@@ -111,9 +133,43 @@ def corpus(scales, out):
     return items
 
 
+# Up to this many triples, the comparison is also run.py's `compare` (rdflib's `to_isomorphic` and
+# `graph_diff`), and the two must agree; above it, rdflib's graphs do not fit beside each other.
+ISOMORPHIC_UP_TO = 200_000
+
+
+def to_graph(triples):
+    g = Graph()
+    for t in triples:
+        g.add(t)
+    return g
+
+
 def diff(expected, got):
-    r = rml.compare(expected, got)
-    return {"isomorphic": r["equal"], **{k: r[k] for k in ("explained", "defects", "missing", "extra") if k in r}}
+    """With no blank node on either side (read_raw refuses one), two graphs are isomorphic exactly
+    when their sets of triples are equal; the differences are explained as run.py's `compare`
+    explains them, with its `defect`."""
+    missing, extra = expected - got, got - expected
+    out = {"isomorphic": not missing and not extra}
+    if len(expected) <= ISOMORPHIC_UP_TO and len(got) <= ISOMORPHIC_UP_TO:
+        r = rml.compare(to_graph(expected), to_graph(got))
+        assert r["equal"] == out["isomorphic"], "set equality and rdflib's isomorphism disagree"
+        out["rdflib_to_isomorphic"] = r["equal"]
+    if out["isomorphic"]:
+        return out
+    explained, unmatched = {}, list(extra)
+    for want in missing:
+        twin = next(((g, d) for g in unmatched if (d := rml.defect(want, g))), None)
+        if twin is None:
+            explained = None
+            break
+        unmatched.remove(twin[0])
+        explained[twin[1]] = explained.get(twin[1], 0) + 1
+    show = lambda ts: sorted(" ".join(x.n3() for x in t) for t in ts)[:8]
+    out.update({"explained": explained is not None and not unmatched, "defects": explained or {},
+                "missing_count": len(missing), "extra_count": len(extra),
+                "missing": show(missing), "extra": show(extra)})
+    return out
 
 
 def run_one(item, out, args, writer):
@@ -128,7 +184,7 @@ def run_one(item, out, args, writer):
     written = json.loads(w.stdout)
     graph = work / "graph"
     raw_expected = read_raw(item["data"])
-    expected = rml.canon(raw_expected)
+    expected = canonical(raw_expected)
     entry.update({"triples": len(raw_expected), "triples_written": written["written"],
                   "write_seconds": written["write_seconds"],
                   "vertices": written["vertices"], "edges": written["edges"], "runs": {}})

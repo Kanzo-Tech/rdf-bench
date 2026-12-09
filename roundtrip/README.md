@@ -55,14 +55,22 @@ For each graph: `triples` (distinct, of the input), `triples_written` (graphar-r
 `write_seconds`, the rows per table, and `load_seconds` per database. For each run:
 
 - `triples_read`: distinct triples of the processor's output;
-- `as_written`: rdflib `to_isomorphic`/`graph_diff` against the input with only RDF 1.1's identity
-  of a simple literal and its `xsd:string` twin applied;
+- `as_written`: the output against the input with only RDF 1.1's identity of a simple literal and
+  its `xsd:string` twin applied;
 - `canonical`: the same after run.py's `canon` on both sides, which writes an integer or boolean in
   its canonical lexical form (`"050"` → `"50"`, `"0"` → `"false"`), the form graphar-rdf stores;
-  `explained` when every difference is a defect run.py names;
+  `explained` when every difference is a defect run.py's `defect` names.
+
+No graph has a blank node, so two graphs are isomorphic exactly when their sets of triples are
+equal, and that is the comparison made. Up to 200,000 triples (every graph but LUBM 60) run.py's
+own `compare` — rdflib's `to_isomorphic` and `graph_diff` — is run as well, recorded as
+`rdflib_to_isomorphic`, and must agree. At LUBM 60 it is not: the first full run held rdflib's
+graphs of a million triples side by side and was killed by the kernel on the 15.7 GiB host.
+
 - `round_trip`: `canonical` isomorphic or explained — the proposition, for that run;
 - `seconds`: the processor's wall time (mapping rewrite, process start, run), without rdflib's
   parse of its output; for `graphar-rdf/read`, the in-process read alone;
-- up to 8 `missing` and `extra` triples of each comparison that differs.
+- `missing_count`, `extra_count` and up to 8 `missing` and `extra` triples of each comparison that
+  differs.
 
 One run; the times are a single measurement on the host the file names, not a benchmark.
