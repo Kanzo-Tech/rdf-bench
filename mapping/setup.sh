@@ -4,11 +4,9 @@
 #   bash mapping/setup.sh [dir]
 #
 # Needs Java 17+, Python 3.10+, unixODBC (SDM-RDFizer imports pyodbc whether or not a database
-# is read) and, for GTFS-Madrid-Bench, Docker. fossil itself is built from the commit
+# is read) and, for GTFS-Madrid-Bench, Docker. fossil's host is built from the commit
 # `driver/Cargo.toml` pins:
 #   (cd mapping/driver && cargo build --release)
-# and, for the Node host, `pnpm --filter @fossil-lang/executor build` in a fossil-lang
-# checkout at that commit, named by FOSSIL_LANG.
 set -euo pipefail
 dir=${1:-$(dirname "$0")/.tools}
 mkdir -p "$dir"
@@ -23,4 +21,4 @@ fi
 if [ ! -d venv ]; then
   python3 -m venv venv
 fi
-venv/bin/pip install -q morph-kgc==2.10.0 rdfizer==4.7.5.15.4.1
+venv/bin/pip install -q morph-kgc==2.10.0 rdfizer==4.7.5.15.4.1 pyrudof==0.3.43   # pyrudof: the defect suite's validator

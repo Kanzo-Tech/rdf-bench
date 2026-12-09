@@ -10,10 +10,12 @@ document, the data and the RML mapping, and runs each engine there `--repeat` ti
   `tree_rss_mb`, the peak of the sum over the process tree, sampled every 20 ms — they differ
   for Morph-KGC, which forks workers;
 - `out_bytes`, what the engine wrote;
-- for fossil, the timings it reports itself (`serve_ms`, `run_ms`, `write_ms`).
+- for fossil, the timings it reports itself (`compile_ms`: describing the sources, checking the
+  program and lowering it to its query; `run_ms`: running that query on DuckDB and writing its
+  rows as N-Triples), and `triples`.
 
-Then, once per workload and size up to `--verify-max`, it compares the triples: fossil's graph
-read back as RDF (`readback.py`) against each processor's N-Triples, as sets of RDF terms (a
+Then, once per workload and size up to `--verify-max`, it compares the triples: fossil's
+N-Triples (the rows of its query) against each processor's, as sets of RDF terms (a
 literal with no datatype is `xsd:string`) and as sets of values (IRIs percent-decoded, numbers
 by number, booleans by truth), so a difference of spelling is told apart from a difference of graph.
 
@@ -88,7 +90,9 @@ class Gtfs:
         else:
             subprocess.run(["bash", str(here / "generate.sh"), str(scale), str(run / "data")],
                            check=True)
-        return subprocess.run([a.python, str(here / "fragment.py"), str(here / "upstream.rml.ttl")],
+        # The five IRIs read whole from a column leave both sides: `gtfs.fossil` says why.
+        return subprocess.run([a.python, str(here / "fragment.py"), str(here / "upstream.rml.ttl"),
+                               "--without-reference-iris"],
                               check=True, capture_output=True, text=True).stdout
 
 
@@ -102,9 +106,7 @@ def engines(w, a):
     """name → (command, what it writes), run in the workload's directory."""
     tools = a.tools
     return {
-        "fossil": ([str(a.fossil), ".", w.program, "out/fossil"], "out/fossil"),
-        "fossil-node": (["node", str(BENCH / "engines/fossil-node.mjs"), ".", w.program,
-                         "out/fossil-node"], "out/fossil-node"),
+        "fossil": ([str(a.fossil), ".", w.program, "out"], "out/fossil.nt"),
         "rmlmapper": (["java", f"-Xmx{a.xmx}", "-jar", str(tools / a.rmlmapper),
                        "-m", "mapping.rml.ttl", "-s", "nquads", "-o", "out/rmlmapper.nt"],
                       "out/rmlmapper.nt"),
@@ -250,13 +252,9 @@ def values(lines):
 
 
 def verify(run, w, n, a, keep, vlog):
-    """Compare every N-Triples file in `keep` with fossil's."""
-    ran = measure([str(a.fossil), ".", w.program, "out/fossil", "--triples-sql", "verify/fossil.sql"],
-                  run, a.timeout)
-    if ran["exit"] != 0:
+    """Compare every N-Triples file in `keep` with fossil's, which the last fossil run kept."""
+    if not (keep / "fossil.nt").is_file():
         return
-    subprocess.run([a.python, str(BENCH / "readback.py"), "verify/fossil.sql", "verify/fossil.nt"],
-                   cwd=run, check=True)
     mine = triples(keep / "fossil.nt")
     vlog.writerow(dict(workload=w.name, rows=n, engine="fossil", triples=len(mine)))
     for theirs_path in sorted(keep.glob("*.nt")):
@@ -268,7 +266,21 @@ def verify(run, w, n, a, keep, vlog):
             workload=w.name, rows=n, engine=theirs_path.stem, triples=len(theirs),
             same_terms=not only_f and not only_e, same_values=values(mine) == values(theirs),
             only_fossil=len(only_f), only_engine=len(only_e),
+            by_predicate=json.dumps(by_predicate(only_f, only_e), sort_keys=True),
             example=" | ".join(sorted(only_f)[:1] + sorted(only_e)[:1])))
+
+
+def by_predicate(only_f, only_e):
+    """Where two outputs differ, per predicate: how many triples only fossil wrote and how many
+    only the engine wrote, and one of each, which is what names the cause."""
+    out = {}
+    for side, lines in (("fossil", only_f), ("engine", only_e)):
+        for line in sorted(lines):
+            p = line.split(" ", 2)[1]
+            d = out.setdefault(p, {"fossil": 0, "engine": 0})
+            d[side] += 1
+            d.setdefault(f"{side}_example", line)
+    return out
 
 
 # ─────────────────────────────────────────────────────────────── the run
@@ -296,7 +308,6 @@ def versions(a):
                      if l.startswith("model name")), platform.processor()),
         "command": " ".join(sys.argv),
         "fossil": FOSSIL_REV,
-        "node": first(["node", "--version"]),
         "rmlmapper": a.rmlmapper,
         "java": first(["java", "-version"]),
         "java_xmx": a.xmx,
@@ -335,14 +346,14 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "env.json").write_text(json.dumps(versions(a), indent=2) + "\n")
     fields = ["workload", "rows", "input_bytes", "engine", "rep", "exit", "timed_out", "wall_s",
-              "cpu_s", "rss_mb", "tree_rss_mb", "out_bytes", "serve_ms", "run_ms", "write_ms",
-              "wasm_memory_bytes"]
+              "cpu_s", "rss_mb", "tree_rss_mb", "out_bytes", "compile_ms", "run_ms", "triples"]
     runs = open(a.out / "runs.csv", "w", newline="")
     log = csv.DictWriter(runs, fields, extrasaction="ignore")
     log.writeheader()
     checks = open(a.out / "verify.csv", "w", newline="")
     vlog = csv.DictWriter(checks, ["workload", "rows", "engine", "triples", "same_terms",
-                                   "same_values", "only_fossil", "only_engine", "example"])
+                                   "same_values", "only_fossil", "only_engine", "by_predicate",
+                                   "example"])
     vlog.writeheader()
     wanted = a.engines.split(",")
 

@@ -1,240 +1,211 @@
-//! **The benchmark's fossil host**: one program through [`fossil_df::Executor`],
-//! timed, for `bench/run.py` to compare with the RML processors.
+//! `fossil-bench <dir> <program.fossil> <out>`: one fossil program run the way a host runs it
+//! since fossil-lang PR 71, which removed fossil's engine. fossil runs nothing: it compiles a
+//! program to `fossil_sql::artefact()`, ONE `DuckDB` query whose rows are its triples
+//! `(s, type, p, o, datatype, lang)`, and the host runs that query on its own engine.
 //!
-//! ```text
-//! cargo run --release --manifest-path benches/fossil-driver/Cargo.toml -- <dir> <program.fossil> <out> [--triples-sql <file.sql>]
-//! ```
+//! This is that host, natively, after fossil-lang's `crates/fossil-sql/tests/support`:
 //!
-//! It is the test host of `tests/support/native.rs` and not a second one: every
-//! file under `<dir>` is served from memory at a synthetic authority, the program
-//! is compiled at its URL there, the graph is written into memory
-//! (`Output::Memory`) and then copied to `<out>`. That is the browser's
-//! situation — the executor reads no file — so the time to read the inputs is
-//! reported apart from the run, as `serve_ms`.
+//! 1. **compile** — the sources the program names are described on a native `DuckDB` (one
+//!    `DESCRIBE` per source, as an editor describes them), every shape document it names is read
+//!    from disk and registered, the program is checked, and `artefact()` lowers it to the query;
+//! 2. **run** — the query runs on an in-memory `DuckDB` and its rows are written, as they arrive,
+//!    as N-Triples to `<out>/fossil.nt`.
 //!
-//! One JSON line on stdout: `serve_ms`, `run_ms` (compile, every query, the
-//! Parquet encoding), `write_ms` (the files onto disk), `files` and `bytes`.
-//!
-//! `--triples-sql` then writes, after the clock, the `DuckDB` script that reads
-//! the written graph back as RDF: a view over each table's Parquet, and the
-//! view `rml::sql` renders from the `mapping.ttl` the run wrote — Statement R as
-//! `tests/mapping.rs` holds it. The runner executes it on its own `DuckDB`,
-//! which has Parquet built in, so the comparison with the RML processors'
-//! N-Triples needs no extension download.
+//! It prints one JSON line, `{"compile_ms", "run_ms", "triples", "bytes"}`, which `run.py` reads.
+//! A program with an error, or that `artefact()` refuses, exits 1 with the reason.
 
-// The executor is single-threaded, so its futures are not `Send` and need not be.
-#![allow(clippy::future_not_send)]
-
-use std::fmt::Write as _;
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{BufWriter, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use fossil_df::{Executor, Output, Ran};
-use graphar_parquet::paths;
-use object_store::memory::InMemory;
-use object_store::{ObjectStore, ObjectStoreExt};
+use arrow_schema::Fields;
+use fossil_base::test_support::NativeSystem;
+use fossil_base::{FossilDb, SourceFile, System};
+use fossil_hir::documents::register_missing_documents;
+use fossil_profile::{Options, Rows, Source};
 
-/// The authority the program's directory is served under, as the tests serve it.
-const AUTHORITY: &str = "https://programs.test/";
-
-/// A host that vends nothing: the run writes into memory and reads only what
-/// is served.
-#[derive(Debug)]
-struct NoHost;
-
-impl fossil_storage::Host for NoHost {
-    fn connections(
-        &self,
-    ) -> futures::future::BoxFuture<
-        'static,
-        Result<std::collections::HashMap<String, String>, fossil_storage::HostError>,
-    > {
-        Box::pin(async { Ok(std::collections::HashMap::new()) })
-    }
-    fn credentials(
-        &self,
-        _: &fossil_storage::Scope,
-        _: fossil_storage::Access,
-    ) -> futures::future::BoxFuture<
-        'static,
-        Result<Vec<fossil_storage::StorageCredential>, fossil_storage::HostError>,
-    > {
-        Box::pin(async {
-            Err(fossil_graph_schema::Foreign::named("Error", "the benchmark vends nothing").into())
-        })
-    }
-}
-
-fn files_under(dir: &Path) -> Vec<(String, PathBuf)> {
-    fn walk(at: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) {
-        for entry in std::fs::read_dir(at).unwrap_or_else(|e| panic!("read {}: {e}", at.display()))
-        {
-            let path = entry.expect("a directory entry").path();
-            if path.is_dir() {
-                walk(&path, base, out);
-            } else {
-                let rel = path.strip_prefix(base).expect("under the base");
-                out.push((rel.to_string_lossy().replace('\\', "/"), path));
-            }
-        }
-    }
+/// One profiler query's answer on `conn`: its fields, and every cell as text (the profiler's
+/// queries cast what they select to `VARCHAR`).
+fn answer(conn: &duckdb::Connection, sql: &str) -> duckdb::Result<(Fields, Rows)> {
+    let mut stmt = conn.prepare(sql)?;
+    let fields = stmt.query_arrow([])?.get_schema().fields().clone();
+    let mut rows = stmt.query([])?;
     let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out
+    while let Some(row) = rows.next()? {
+        let n = row.as_ref().column_count();
+        out.push(
+            (0..n)
+                .map(|i| row.get::<_, Option<String>>(i))
+                .collect::<duckdb::Result<_>>()?,
+        );
+    }
+    Ok((fields, out))
 }
 
-async fn run(dir: &Path, program: &str, out: &Path) -> Result<(), String> {
-    let text = std::fs::read_to_string(dir.join(program)).map_err(|e| format!("{program}: {e}"))?;
+/// The program at `path` compiled to its query: sources described, shape documents registered,
+/// checked, lowered.
+fn compile(path: &Path) -> Result<String, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let system: Arc<dyn System> =
+        Arc::new(NativeSystem::with_providers(fossil_hir::providers::PROVIDERS));
+    let mut db = FossilDb::new(system);
+    let file = SourceFile::new(&db, text, path.to_string_lossy().into_owned());
 
-    let started = Instant::now();
-    let mut storage = fossil_storage::Storage::new(Arc::new(NoHost));
-    let served = Arc::new(InMemory::new());
-    for (rel, path) in files_under(dir) {
-        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        served
-            .put(&object_store::path::Path::from(rel), bytes.into())
-            .await
-            .map_err(|e| e.to_string())?;
-    }
-    storage
-        .with_store(AUTHORITY, Arc::clone(&served) as Arc<dyn ObjectStore>)
-        .map_err(|e| e.to_string())?;
-    let serve = started.elapsed();
-
-    let started = Instant::now();
-    let mut exec = Executor::at(&text, &format!("{AUTHORITY}{program}"));
-    for missing in exec.missing_documents() {
-        let rel = missing
-            .location
-            .strip_prefix(AUTHORITY)
-            .ok_or_else(|| format!("`{}` is not served here", missing.location))?;
-        let text = std::fs::read_to_string(dir.join(rel)).map_err(|e| format!("{rel}: {e}"))?;
-        exec.register_document(&missing.key, &text);
-    }
-    let ran = exec
-        .execute(&mut storage, &Output::Memory, None)
-        .await
-        .map_err(|e| {
-            let mut text = format!("{e:?}");
-            let mut cause = std::error::Error::source(&e);
-            while let Some(c) = cause {
-                text = format!("{text}: {c}");
-                cause = c.source();
+    // Describe each source once per key, as the editor does before a check.
+    let inputs = fossil_hir::lineage::inputs(&db, file);
+    let mut seen = HashSet::new();
+    let wanted: Vec<Source> = inputs
+        .iter()
+        .filter_map(|input| {
+            let format = input.format.as_deref()?;
+            fossil_profile::native_reader(format)?;
+            let binding = input.binding.as_ref()?;
+            if !Path::new(&input.location).is_file() || !seen.insert(input.key.as_str()) {
+                return None;
             }
-            text
-        })?;
-    let Ran::Memory { files, .. } = ran else {
-        unreachable!("a run into memory answers its files")
-    };
-    let run = started.elapsed();
-
-    let started = Instant::now();
-    let mut bytes = 0;
-    for file in &files {
-        let path = out.join(&file.path);
-        std::fs::create_dir_all(path.parent().expect("a parent")).map_err(|e| e.to_string())?;
-        std::fs::write(&path, &file.bytes).map_err(|e| e.to_string())?;
-        bytes += file.bytes.len();
-    }
-    let write = started.elapsed();
-
-    println!(
-        "{{\"serve_ms\": {:.3}, \"run_ms\": {:.3}, \"write_ms\": {:.3}, \"files\": {}, \"bytes\": {bytes}}}",
-        serve.as_secs_f64() * 1e3,
-        run.as_secs_f64() * 1e3,
-        write.as_secs_f64() * 1e3,
-        files.len(),
-    );
-    Ok(())
-}
-
-/// Every chunk of a table: `…/chunk0` becomes `…/chunk*`, and an adjacency
-/// list's `part0` becomes `part*`.
-fn chunks(root: &Path, first: &str) -> String {
-    let glob = first
-        .strip_suffix("chunk0")
-        .map(|stem| format!("{stem}chunk*"))
-        .expect("a first chunk")
-        .replace("/part0/", "/part*/");
-    format!(
-        "'{}'",
-        root.join(glob).display().to_string().replace('\'', "''")
-    )
-}
-
-/// The `DuckDB` script that reads the graph under `root` back as RDF: a view
-/// per table over its Parquet chunks, then `triples`, the view `rml::sql`
-/// renders from the written `mapping.ttl`.
-fn triples_sql(root: &Path) -> Result<String, String> {
-    let read =
-        |name: &str| std::fs::read_to_string(root.join(name)).map_err(|e| format!("{name}: {e}"));
-    let graph = graphar_info::GraphInfo::load(&read("fossil.graph.yml")?, |name| {
-        Ok(read(name).unwrap_or_else(|e| panic!("{e}")))
-    })
-    .map_err(|e| e.to_string())?;
-    let mapping = rml::rdf::parse_turtle(&read("mapping.ttl")?, None).map_err(|e| e.to_string())?;
-    let mut sql = String::new();
-    for vertex in &graph.vertices {
-        if vertex.property_groups.len() != 1 {
-            return Err(format!(
-                "`{}` has {} property groups",
-                vertex.r#type,
-                vertex.property_groups.len()
-            ));
+            Some(Source {
+                binding: binding.as_str().into(),
+                key: input.key.as_str().into(),
+                location: input.location.clone(),
+                format: format.to_string(),
+                option: input.option.clone(),
+                etag: String::new(),
+            })
+        })
+        .collect();
+    if !wanted.is_empty() {
+        let conn = duckdb::Connection::open_in_memory().map_err(|e| e.to_string())?;
+        let profile = fossil_profile::run(wanted, Options::TYPES, |sql| {
+            answer(&conn, sql).map_err(|e| e.to_string())
+        });
+        for source in profile.sources {
+            fossil_base::describe_columns(&mut db, source.descriptor);
         }
-        let glob = chunks(
-            root,
-            &paths::vertex_chunk(vertex, &vertex.property_groups[0], 0),
-        );
-        let _ = writeln!(
-            sql,
-            "CREATE VIEW \"{}\" AS SELECT * FROM read_parquet({glob});",
-            vertex.r#type
-        );
     }
-    for edge in &graph.edges {
-        let glob = chunks(root, &paths::adj_list_chunk(edge, &edge.adj_lists[0], 0, 0));
-        let _ = writeln!(
-            sql,
-            "CREATE VIEW \"{}\" AS SELECT * FROM read_parquet({glob});",
-            edge.triple()
-        );
+
+    register_missing_documents(&mut db, file, &|db, location| {
+        db.system()
+            .read_file(Path::new(location))
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+    });
+
+    let errors: Vec<String> = fossil_mir::program_diagnostics(&db, file)
+        .into_iter()
+        .filter(|d| d.severity == fossil_graph_schema::Severity::Error)
+        .map(|d| format!("{}: {}", d.problem.code(), d.message()))
+        .collect();
+    if !errors.is_empty() {
+        return Err(format!("compile: {}", errors.join("; ")));
     }
-    let create = rml::sql::create_view(&mapping, None, "triples", |t| Ok(format!("\"{t}\"")))
-        .map_err(|e| e.to_string())?;
-    let _ = writeln!(sql, "{create};");
-    Ok(sql)
+    fossil_sql::artefact(&db, file)
+        .map(|a| a.sql)
+        .map_err(|e| format!("artefact: {e}"))
+}
+
+/// A literal's lexical form, escaped as N-Triples' `STRING_LITERAL_QUOTE` requires.
+fn escape(text: &str, out: &mut String) {
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c => out.push(c),
+        }
+    }
+}
+
+/// A node: a blank node label as it is (`_:b…`, which fossil-lang writes for a `@subject` that
+/// begins `_:`), an IRI between angle brackets.
+fn node(term: &str, out: &mut String) {
+    if term.starts_with("_:") {
+        out.push_str(term);
+    } else {
+        out.push('<');
+        out.push_str(term);
+        out.push('>');
+    }
+}
+
+/// Run `sql` and write its rows to `nt` as N-Triples: `o` is an IRI when the row has neither a
+/// datatype nor a language tag (or a blank node, when it
+/// begins `_:`), and a literal otherwise. Answers the number of triples.
+fn run(sql: &str, nt: &Path) -> Result<u64, String> {
+    let conn = duckdb::Connection::open_in_memory().map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare(sql).map_err(|e| format!("query: {e}"))?;
+    let mut rows = stmt.query([]).map_err(|e| format!("query: {e}"))?;
+    let mut w = BufWriter::new(File::create(nt).map_err(|e| format!("{}: {e}", nt.display()))?);
+    let mut line = String::new();
+    let mut n = 0;
+    while let Some(r) = rows.next().map_err(|e| format!("query: {e}"))? {
+        let get = |i| r.get::<_, Option<String>>(i).map_err(|e| format!("row: {e}"));
+        let (s, p, o, datatype, lang) = (get(0)?, get(2)?, get(3)?, get(4)?, get(5)?);
+        let (Some(s), Some(p), Some(o)) = (s, p, o) else {
+            return Err("a row with a null subject, predicate or object".into());
+        };
+        line.clear();
+        node(&s, &mut line);
+        line.push_str(" <");
+        line.push_str(&p);
+        line.push_str("> ");
+        match (lang, datatype) {
+            (Some(lang), _) => {
+                line.push('"');
+                escape(&o, &mut line);
+                line.push_str("\"@");
+                line.push_str(&lang);
+            }
+            (None, Some(datatype)) => {
+                line.push('"');
+                escape(&o, &mut line);
+                line.push_str("\"^^<");
+                line.push_str(&datatype);
+                line.push('>');
+            }
+            (None, None) => node(&o, &mut line),
+        }
+        line.push_str(" .\n");
+        w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+        n += 1;
+    }
+    w.flush().map_err(|e| e.to_string())?;
+    Ok(n)
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (dir, program, out) = match args.as_slice() {
-        [dir, program, out, ..] => (Path::new(dir), program.as_str(), Path::new(out)),
-        _ => {
-            eprintln!("usage: bench <dir> <program.fossil> <out> [--triples-sql <file.sql>]");
-            std::process::exit(2);
-        }
+    let [dir, program, out] = args.as_slice() else {
+        eprintln!("usage: fossil-bench <dir> <program.fossil> <out>");
+        std::process::exit(2);
     };
-    let ran = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .expect("a current-thread runtime")
-        .block_on(run(dir, program, out));
-    if let Err(e) = ran {
+    // Absolute, so every relative source and shape document resolves beside the program, as it
+    // would for any reader of the file.
+    let path: PathBuf = std::fs::canonicalize(Path::new(dir).join(program))
+        .unwrap_or_else(|e| panic!("{dir}/{program}: {e}"));
+    let out = Path::new(out);
+    std::fs::create_dir_all(out).unwrap_or_else(|e| panic!("{}: {e}", out.display()));
+
+    let started = Instant::now();
+    let sql = compile(&path).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(1);
-    }
-    if let [_, _, _, flag, file] = args.as_slice() {
-        assert_eq!(
-            flag, "--triples-sql",
-            "the one option is --triples-sql <file.sql>"
-        );
-        match triples_sql(out) {
-            Ok(sql) => std::fs::write(file, sql).expect("write the script"),
-            Err(e) => {
-                eprintln!("triples: {e}");
-                std::process::exit(1);
-            }
-        }
-    }
+    });
+    let compile_ms = started.elapsed().as_secs_f64() * 1e3;
+    std::fs::write(out.join("fossil.sql"), &sql).expect("write the query beside the output");
+
+    let nt = out.join("fossil.nt");
+    let started = Instant::now();
+    let triples = run(&sql, &nt).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(1);
+    });
+    let run_ms = started.elapsed().as_secs_f64() * 1e3;
+    let bytes = std::fs::metadata(&nt).map(|m| m.len()).unwrap_or(0);
+    println!(
+        "{{\"compile_ms\": {compile_ms:.3}, \"run_ms\": {run_ms:.3}, \"triples\": {triples}, \"bytes\": {bytes}}}"
+    );
 }

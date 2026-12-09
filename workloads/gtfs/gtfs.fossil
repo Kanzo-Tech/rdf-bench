@@ -9,7 +9,13 @@
 //   quadratic in the points of a shape (107 million pairs at scale 1) and defines the triples
 //   reading each point once does; `Shapes` reads each point once;
 // - `serviceRule` points at a rule built from the same row, which the upstream mapping spells
-//   as a join of a file with itself on `service_id`, and this as an edge to that rule.
+//   as a join of a file with itself on `service_id`, and this as an edge to that rule;
+// - five predicates whose object is an IRI read whole from a column (`foaf:page` three times,
+//   `gtfs:fareUrl`, `gtfs:routeUrl`; upstream `rml:reference` with `rr:termType rr:IRI`) are not
+//   written: fossil types the column as a string and the shape wants an IRI, which is
+//   `type/property-mismatch`, and an interpolation would percent-encode the URL. The processors
+//   run the mapping without them too (`fragment.py --without-reference-iris`). An IRI minted from
+//   a template (`routeType`, `locationType`, `wheelchairAccessible`) is written on both sides.
 
 type { Agency, CalendarDateRule, CalendarRule, Feed, Frequency, Route, Service, ShapePoint, Shape, Stop, StopTime, Trip } := io.shex("gtfs.shex")
 
@@ -26,12 +32,10 @@ TripRow     := io.csv("data/TRIPS.csv")
 
 Agencies : Agency from AgencyRow
     @subject = "http://transport.linkeddata.es/madrid/agency/{AgencyRow.agency_id}"
-    page     = AgencyRow.agency_url
     name     = AgencyRow.agency_name
     timeZone = AgencyRow.agency_timezone
     language = AgencyRow.agency_lang
     phone    = AgencyRow.agency_phone
-    fareUrl  = AgencyRow.agency_fare_url
 
 DateRules : CalendarDateRule from DateRow
     @subject     = "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/{DateRow.service_id}-{DateRow.date}"
@@ -53,7 +57,6 @@ CalendarRules : CalendarRule from CalendarRow
 Feeds : Feed from FeedRow
     @subject  = "http://transport.linkeddata.es/madrid/metro/feed/{FeedRow.feed_publisher_name}"
     publisher = FeedRow.feed_publisher_name
-    page      = FeedRow.feed_publisher_url
     language  = FeedRow.feed_lang
     startDate = FeedRow.feed_start_date
     endDate   = FeedRow.feed_end_date
@@ -73,7 +76,6 @@ Routes : Route from RouteRow
     longName    = RouteRow.route_long_name
     description = RouteRow.route_desc
     routeType   = "http://transport.linkeddata.es/resource/RouteType/{RouteRow.route_type}"
-    routeUrl    = RouteRow.route_url
     color       = RouteRow.route_color
     textColor   = RouteRow.route_text_color
     agency      = Agency(RouteRow.agency_id)
@@ -107,7 +109,6 @@ Stops : Stop from StopRow
     long                 = StopRow.stop_lon
     zone                 = StopRow.zone_id
     locationType         = "http://transport.linkeddata.es/resource/LocationType/{StopRow.location_type}"
-    page                 = StopRow.stop_url
     timeZone             = StopRow.stop_timezone
     wheelchairAccessible = "http://transport.linkeddata.es/resource/WheelchairBoardingStatus/{StopRow.wheelchair_boarding}"
     parentStation        = Stop(StopRow.parent_station)

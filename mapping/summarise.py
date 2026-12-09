@@ -14,7 +14,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ENGINES = ["fossil", "fossil-node", "rmlmapper", "morph-kgc", "morph-kgc-1p", "sdm-rdfizer"]
+ENGINES = ["fossil", "rmlmapper", "morph-kgc", "morph-kgc-1p", "sdm-rdfizer"]
 
 
 def mb(b):

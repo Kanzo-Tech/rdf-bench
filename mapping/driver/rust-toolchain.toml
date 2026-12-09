@@ -1,0 +1,5 @@
+[toolchain]
+# fossil-lang's pin, not the repository's 1.90: the crates this driver links name rust-version 1.95.
+channel = "1.95"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -48,3 +48,22 @@ Workloads are shared, so every table of a paper speaks of the same graph:
 
 Each entry of `workloads` carries the suite's own figures beside `workload`, `scale` and
 `triples`; each suite's README says what they are.
+
+## Licence
+
+The harness and the results are under the [Apache License 2.0](LICENSE). Two things in this
+repository are not ours and keep their own terms:
+
+- [`workloads/gtfs/upstream.rml.ttl`](workloads/gtfs/upstream.rml.ttl) is GTFS-Madrid-Bench's
+  `mappings/gtfs-csv.rml.ttl`, unchanged, under that benchmark's Apache-2.0 licence
+  ([oeg-upm/gtfs-bench](https://github.com/oeg-upm/gtfs-bench)).
+- [`workloads/gtfs/data/`](workloads/gtfs/data) is a generation of that benchmark's data, which
+  derives from the Consorcio Regional de Transportes de Madrid's open GTFS feed and is under the
+  terms that feed is published with, as the benchmark's README says.
+
+## Citing
+
+[`CITATION.cff`](CITATION.cff) says how to cite the harness, and GitHub shows it as *Cite this
+repository*. Each release is archived on Zenodo, which reads [`.zenodo.json`](.zenodo.json); the
+DOI that names every version is added to both files when the first one is minted. A figure a paper
+prints is cited by the release and the `results/<suite>.json` that holds it.
