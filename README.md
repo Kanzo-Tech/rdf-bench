@@ -9,6 +9,7 @@ an RDF graph is built, written and read. Each suite writes one results file unde
 | [`formats/`](formats) | one graph **written** seven ways (N-Triples, N-Triples.gz, HDT, an S/P/O Parquet table, GraphAr through `graphar-rdf`, Zarr, Jelly): size and write time; and **read** by six accesses, timed locally and counted in requests and bytes over object storage | GraphAr thread |
 | [`scaling/`](scaling) | one graph **written as it streams in**, as GraphAr, from 17,000 to 10 million triples: time and peak memory against holding the triples; and **read** with 1, 2 and 4 threads: a scan and two-hop navigations | GraphAr thread |
 | [`roundtrip/`](roundtrip) | one graph typed by closed shapes **written** as GraphAr through `graphar-rdf` and **read back** through its generated mapping, as RML-Core and R2RML, by Morph-KGC on DuckDB and PostgreSQL and RMLMapper on PostgreSQL: triples, isomorphism with the input, time | GraphAr thread |
+| [`tpf/`](tpf) | one graph **served** two ways, as Triple Pattern Fragments over HDT (`@ldf/server`, read by Comunica) and as GraphAr files on a static HTTP server (read by `@kanzo-tech/graphar` over DuckDB in the client): requests, bytes, time to first and last result and server CPU, per triple pattern and LUBM-style BGP, cold and as a session, with added latency and 1 to 8 clients at once | GraphAr thread |
 | [`mapping/`](mapping) | the graph **built** from tables: fossil against RMLMapper, Morph-KGC and SDM-RDFizer on the same CSV, with time, memory, output size and triple equivalence | fossil benchmarking thread |
 
 Workloads are shared, so every table of a paper speaks of the same graph:
@@ -20,7 +21,7 @@ Workloads are shared, so every table of a paper speaks of the same graph:
 
 ## Rules
 
-- **Every suite and workload is its own Cargo (or Python) project**, with its own `[workspace]`
+- **Every suite and workload is its own Cargo (or Python, or npm) project**, with its own `[workspace]`
   and lockfile: none unifies another's DataFusion, Arrow or Parquet. A JVM harness a suite runs is
   its own Maven project inside it, every version pinned in its `pom.xml` (`formats/jelly`).
 - **Crates outside this repository are taken by published version or git `rev`, never by path**,

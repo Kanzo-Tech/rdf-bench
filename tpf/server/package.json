@@ -1,0 +1,8 @@
+{
+  "name": "rdf-bench-tpf-server",
+  "private": true,
+  "description": "The TPF server, a project of its own: Components.js scans every module beside it, and Comunica's would break its configuration.",
+  "dependencies": {
+    "@ldf/server": "3.3.0"
+  }
+}

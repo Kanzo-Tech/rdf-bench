@@ -1,0 +1,10 @@
+{
+  "name": "rdf-bench-tpf",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@comunica/query-sparql": "5.5.1",
+    "@kanzo-tech/graphar": "0.1.0-alpha.2",
+    "n3": "2.13.12"
+  }
+}
