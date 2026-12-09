@@ -1,0 +1,7 @@
+PREFIX ex: <http://ex.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+ex:quijote a ex:Character ; ex:name "Don Quijote"@es, "Don Quixote"@en ; ex:age "050"^^xsd:integer ; ex:rides ex:rocinante .
+ex:sancho a ex:Character ; ex:name "Sancho Panza"@es, "Sancho Panza"@en ; ex:rides ex:rucio .
+ex:rocinante a ex:Mount ; ex:name "Rocinante"@es ; ex:species "horse" .
+ex:rucio a ex:Mount ; ex:name "Rucio"@es ; ex:species "donkey" .
