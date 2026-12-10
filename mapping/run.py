@@ -134,14 +134,13 @@ def configure(run, w, mapping):
 
 
 def lay_out(w, n, a):
+    """A fresh directory on every invocation: a cached one kept the program and the mapping
+    of the run that made it, and measured an edit as if it had not been made."""
     run = a.work / w.name / str(n)
-    if (run / ".ready").exists():
-        return run
     if run.exists():
         shutil.rmtree(run)
     run.mkdir(parents=True)
     configure(run, w, w.lay_out(run, n, a))
-    (run / ".ready").touch()
     return run
 
 
