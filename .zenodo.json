@@ -1,0 +1,44 @@
+{
+  "title": "rdf-bench: measurements of RDF construction, storage and access",
+  "upload_type": "software",
+  "description": "The harness and results behind the fossil and GraphAr-RDF papers: RDF written in seven formats and read by six accesses locally and over object storage; GraphAr written as it streams in; the round trip RDF to GraphAr to RDF through independent RML processors; Triple Pattern Fragments over HDT against GraphAr over plain HTTP; and fossil against RMLMapper, Morph-KGC and SDM-RDFizer on GTFS-Madrid-Bench.",
+  "creators": [
+    {
+      "name": "Iglesias-Préstamo, Ángel",
+      "affiliation": "Kanzo.tech; WESO Lab, University of Oviedo",
+      "orcid": "0009-0004-0686-4341"
+    },
+    {
+      "name": "Sáez-Bravo, Francisco",
+      "affiliation": "Kanzo.tech; WESO Lab, University of Oviedo"
+    },
+    {
+      "name": "López, Mélida",
+      "affiliation": "Kanzo.tech"
+    },
+    {
+      "name": "Labra-Gayo, Jose-Emilio",
+      "affiliation": "WESO Lab, University of Oviedo",
+      "orcid": "0000-0001-8907-5348"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "RDF",
+    "benchmark",
+    "knowledge graph construction",
+    "Apache GraphAr",
+    "HDT",
+    "Triple Pattern Fragments",
+    "RML",
+    "GTFS-Madrid-Bench"
+  ],
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Kanzo-Tech/rdf-bench",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

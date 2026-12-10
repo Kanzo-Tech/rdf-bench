@@ -1,11 +1,13 @@
-# The benchmark's fossil host: `fossil_df::Executor` from one pinned fossil-lang commit, the
-# same `rev` on all three crates. What is measured is that commit; `run.py` reads the rev from
-# here into `env.json`. The other versions are fossil-lang's workspace pins, spelled out.
+# The benchmark's fossil host: one pinned fossil-lang commit, the same `rev` on every crate. fossil
+# runs nothing itself (fossil-lang PR 71): the host profiles the sources, compiles the program to
+# `fossil_sql::artefact()`'s one query, and runs that query on its own DuckDB. This driver is that
+# host, natively, as fossil-lang's `crates/fossil-sql/tests/support` is. What is measured is that
+# commit; `run.py` reads the rev from here into `env.json`.
 [package]
 name = "fossil-bench-driver"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.95"
 publish = false
 
 [workspace]
@@ -15,15 +17,16 @@ name = "fossil-bench"
 path = "src/main.rs"
 
 [dependencies]
-fossil-df = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d" }
-fossil-storage = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d", features = ["object-store"] }
-fossil-graph-schema = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "42af01a324bfc89b6d0623bf23a12e6d87fc199d" }
-graphar-info = "0.1.0-alpha.1"
-graphar-parquet = "0.1.0-alpha.1"
-object_store = { version = "0.13", default-features = false }
-futures = "0.3"
-tokio = { version = "1", features = ["rt"] }
-rml = { git = "https://github.com/Kanzo-Tech/rudof", rev = "cbb80d7ea7bc5639b8a1f716c4ee5ba9ce7195b0", default-features = false, features = ["sql"] }
+# `test-support` holds `NativeSystem`, the native host over the real file system.
+fossil-base = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef", features = ["test-support"] }
+fossil-hir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-mir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-sql = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-profile = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-graph-schema = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+# The engine, at fossil-lang's workspace pin: the one its tests run `artefact()` on.
+duckdb = { version = "1.20001", features = ["bundled"] }
+arrow-schema = { version = "60", default-features = false }
 
 # The workspace's release profile: what is measured is what ships.
 [profile.release]
