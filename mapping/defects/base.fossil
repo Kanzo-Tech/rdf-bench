@@ -7,10 +7,12 @@ RouteRow  := io.csv("data/ROUTES.csv")
 
 Agencies : Agency from AgencyRow
     @subject = "http://transport.linkeddata.es/madrid/agency/{AgencyRow.agency_id}"
+    type     = "http://vocab.gtfs.org/terms#Agency"
     name     = AgencyRow.agency_name
     phone    = AgencyRow.agency_phone
 
 Routes : Route from RouteRow
     @subject = "http://transport.linkeddata.es/madrid/metro/routes/{RouteRow.route_id}"
+    type     = "http://vocab.gtfs.org/terms#Route"
     longName = RouteRow.route_long_name
     agency   = Agency(RouteRow.agency_id)

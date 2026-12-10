@@ -18,12 +18,12 @@ path = "src/main.rs"
 
 [dependencies]
 # `test-support` holds `NativeSystem`, the native host over the real file system.
-fossil-base = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78", features = ["test-support"] }
-fossil-hir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78" }
-fossil-mir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78" }
-fossil-sql = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78" }
-fossil-profile = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78" }
-fossil-graph-schema = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "a118df609b89f2592f8f0ad1444fec4f92e7fb78" }
+fossil-base = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef", features = ["test-support"] }
+fossil-hir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-mir = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-sql = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-profile = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
+fossil-graph-schema = { git = "https://github.com/Kanzo-Tech/fossil-lang", rev = "9e368b36051512b351f4db5fb59e847fc59d71ef" }
 # The engine, at fossil-lang's workspace pin: the one its tests run `artefact()` on.
 duckdb = { version = "1.20001", features = ["bundled"] }
 arrow-schema = { version = "60", default-features = false }

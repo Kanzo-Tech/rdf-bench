@@ -75,6 +75,7 @@ CASES = {
         ("Routes : Route from RouteRow",
          'MoreAgencies : Agency from AgencyRow\n'
          '    @subject = "http://transport.linkeddata.es/madrid/agencies/{AgencyRow.agency_id}"\n'
+         '    type     = "http://vocab.gtfs.org/terms#Agency"\n'
          '    name     = AgencyRow.agency_name\n\n'
          'Routes : Route from RouteRow'),
         ("<#Routes> a rr:TriplesMap ;",

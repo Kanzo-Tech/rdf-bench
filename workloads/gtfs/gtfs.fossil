@@ -16,6 +16,9 @@
 //   `type/property-mismatch`, and an interpolation would percent-encode the URL. The processors
 //   run the mapping without them too (`fragment.py --without-reference-iris`). An IRI minted from
 //   a template (`routeType`, `locationType`, `wheelchairAccessible`) is written on both sides.
+//
+// A type is a shape, not a class (fossil-lang PR 73): `rdf:type` is a field of each shape, and each
+// mapping writes the class the upstream mapping gives its subjects.
 
 type { Agency, CalendarDateRule, CalendarRule, Feed, Frequency, Route, Service, ShapePoint, Shape, Stop, StopTime, Trip } := io.shex("gtfs.shex")
 
@@ -32,6 +35,7 @@ TripRow     := io.csv("data/TRIPS.csv")
 
 Agencies : Agency from AgencyRow
     @subject = "http://transport.linkeddata.es/madrid/agency/{AgencyRow.agency_id}"
+    type     = "http://vocab.gtfs.org/terms#Agency"
     name     = AgencyRow.agency_name
     timeZone = AgencyRow.agency_timezone
     language = AgencyRow.agency_lang
@@ -39,11 +43,13 @@ Agencies : Agency from AgencyRow
 
 DateRules : CalendarDateRule from DateRow
     @subject     = "http://transport.linkeddata.es/madrid/metro/calendar_date_rule/{DateRow.service_id}-{DateRow.date}"
+    type         = "http://vocab.gtfs.org/terms#CalendarDateRule"
     date         = DateRow.date
     dateAddition = DateRow.exception_type == 1
 
 CalendarRules : CalendarRule from CalendarRow
     @subject  = "http://transport.linkeddata.es/madrid/metro/calendar_rules/{CalendarRow.service_id}"
+    type      = "http://vocab.gtfs.org/terms#CalendarRule"
     monday    = CalendarRow.monday == 1
     tuesday   = CalendarRow.tuesday == 1
     wednesday = CalendarRow.wednesday == 1
@@ -56,6 +62,7 @@ CalendarRules : CalendarRule from CalendarRow
 
 Feeds : Feed from FeedRow
     @subject  = "http://transport.linkeddata.es/madrid/metro/feed/{FeedRow.feed_publisher_name}"
+    type      = "http://vocab.gtfs.org/terms#Feed"
     publisher = FeedRow.feed_publisher_name
     language  = FeedRow.feed_lang
     startDate = FeedRow.feed_start_date
@@ -64,6 +71,7 @@ Feeds : Feed from FeedRow
 
 Frequencies : Frequency from FreqRow
     @subject       = "http://transport.linkeddata.es/madrid/metro/frequency/{FreqRow.trip_id}-{FreqRow.start_time}"
+    type           = "http://vocab.gtfs.org/terms#Frequency"
     startTime      = FreqRow.start_time
     endTime        = FreqRow.end_time
     headwaySeconds = FreqRow.headway_secs
@@ -72,6 +80,7 @@ Frequencies : Frequency from FreqRow
 
 Routes : Route from RouteRow
     @subject    = "http://transport.linkeddata.es/madrid/metro/routes/{RouteRow.route_id}"
+    type        = "http://vocab.gtfs.org/terms#Route"
     shortName   = RouteRow.route_short_name
     longName    = RouteRow.route_long_name
     description = RouteRow.route_desc
@@ -82,14 +91,17 @@ Routes : Route from RouteRow
 
 ServicesByCalendar : Service from CalendarRow
     @subject    = "http://transport.linkeddata.es/madrid/metro/services/{CalendarRow.service_id}"
+    type        = "http://vocab.gtfs.org/terms#Service"
     serviceRule = CalendarRule(CalendarRow.service_id)
 
 ServicesByDate : Service from DateRow
     @subject    = "http://transport.linkeddata.es/madrid/metro/services/{DateRow.service_id}"
+    type        = "http://vocab.gtfs.org/terms#Service"
     serviceRule = CalendarDateRule(DateRow.service_id, DateRow.date)
 
 ShapePoints : ShapePoint from PointRow
     @subject         = "http://transport.linkeddata.es/madrid/metro/shape_point/{PointRow.shape_id}-{PointRow.shape_pt_sequence}"
+    type             = "http://vocab.gtfs.org/terms#ShapePoint"
     lat              = PointRow.shape_pt_lat
     long             = PointRow.shape_pt_lon
     pointSequence    = "{PointRow.shape_pt_sequence}"
@@ -97,10 +109,12 @@ ShapePoints : ShapePoint from PointRow
 
 Shapes : Shape from PointRow
     @subject   = "http://transport.linkeddata.es/madrid/metro/shape/{PointRow.shape_id}"
+    type       = "http://vocab.gtfs.org/terms#Shape"
     shapePoint = ShapePoint(PointRow.shape_id, PointRow.shape_pt_sequence)
 
 Stops : Stop from StopRow
     @subject             = "http://transport.linkeddata.es/madrid/metro/stops/{StopRow.stop_id}"
+    type                 = "http://vocab.gtfs.org/terms#Stop"
     code                 = StopRow.stop_code
     identifier           = StopRow.stop_id
     name                 = StopRow.stop_name
@@ -115,6 +129,7 @@ Stops : Stop from StopRow
 
 StopTimes : StopTime from TimeRow
     @subject         = "http://transport.linkeddata.es/madrid/metro/stoptimes/{TimeRow.trip_id}-{TimeRow.stop_id}-{TimeRow.arrival_time}"
+    type             = "http://vocab.gtfs.org/terms#StopTime"
     arrivalTime      = TimeRow.arrival_time
     departureTime    = TimeRow.departure_time
     stopSequence     = TimeRow.stop_sequence
@@ -127,6 +142,7 @@ StopTimes : StopTime from TimeRow
 
 Trips : Trip from TripRow
     @subject             = "http://transport.linkeddata.es/madrid/metro/trips/{TripRow.trip_id}"
+    type                 = "http://vocab.gtfs.org/terms#Trip"
     headsign             = TripRow.trip_headsign
     shortName            = TripRow.trip_short_name
     direction            = "{TripRow.direction_id}"
