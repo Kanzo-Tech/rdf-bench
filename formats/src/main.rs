@@ -19,7 +19,8 @@
 //! cold ([`remote`]). Every layout's answer to every access is counted, and the counts must agree,
 //! or the run fails.
 //!
-//! Every time is the median of `--runs` runs after one unmeasured run.
+//! Every time is the median of `--runs` runs after one unmeasured run; `write_each` and
+//! `access_each` keep every run behind it, in the order they ran.
 
 mod jelly;
 mod layouts;
@@ -74,9 +75,9 @@ fn args() -> Args {
     a
 }
 
-/// The median of `runs` timings of `f`, in seconds, after one unmeasured run; and `f`'s last
-/// result.
-pub fn timed<T>(runs: usize, mut f: impl FnMut() -> T) -> (f64, T) {
+/// Every one of `runs` timings of `f`, in seconds, in the order they ran, after one
+/// unmeasured run; and `f`'s last result.
+pub fn timed_runs<T>(runs: usize, mut f: impl FnMut() -> T) -> (Vec<f64>, T) {
     let mut last = f();
     let mut times = Vec::with_capacity(runs);
     for _ in 0..runs.max(1) {
@@ -84,8 +85,21 @@ pub fn timed<T>(runs: usize, mut f: impl FnMut() -> T) -> (f64, T) {
         last = f();
         times.push(start.elapsed().as_secs_f64());
     }
-    times.sort_by(f64::total_cmp);
-    (times[times.len() / 2], last)
+    (times, last)
+}
+
+/// The median of timings.
+pub fn median(times: &[f64]) -> f64 {
+    let mut t = times.to_vec();
+    t.sort_by(f64::total_cmp);
+    t[t.len() / 2]
+}
+
+/// The median of `runs` timings of `f`, in seconds, after one unmeasured run; and `f`'s last
+/// result.
+pub fn timed<T>(runs: usize, f: impl FnMut() -> T) -> (f64, T) {
+    let (times, last) = timed_runs(runs, f);
+    (median(&times), last)
 }
 
 fn command(cmd: &str, args: &[&str]) -> String {
@@ -152,8 +166,10 @@ fn main() {
             "gar": written.gar_summary,
             "size_bytes": written.sizes,
             "write_seconds": written.write_seconds,
+            "write_each": written.write_each,
             "load_seconds": access.load_seconds,
             "access_seconds": access.seconds,
+            "access_each": access.each,
             "access_rows": access.rows,
             "access_remote": access.remote,
         });
