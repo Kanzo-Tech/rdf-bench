@@ -29,9 +29,9 @@ cd client && node src/bench.mjs --workload lubm-uba --scales 1,8 --runs 3 --runs
 
 | | TPF | GAR |
 | --- | --- | --- |
-| files | `data.hdt`, by hdt-java's `rdf2hdt` 3.0.10 (`hdt/`), and the index the server makes on first open | the graph as Apache GraphAr, by graphar-rdf through [`@kanzo-tech/graphar/write`](https://www.npmjs.com/package/@kanzo-tech/graphar) 0.1.0-alpha.2 (`client/src/write-gar.mjs`): a table per SHACL shape, an edge type per `sh:node`, the RML-Core mapping beside them; chunks of 2^16 rows, Snappy (the package's only codec) |
+| files | `data.hdt`, by hdt-java's `rdf2hdt` 3.0.10 (`hdt/`), and the index the server makes on first open | the graph as Apache GraphAr, by graphar-rdf through [`@kanzo-tech/graphar/write`](https://www.npmjs.com/package/@kanzo-tech/graphar) 0.1.0-alpha.4 (`client/src/write-gar.mjs`), each subject labelled with the shape that fixes its class: a table per SHACL shape, an edge type per `sh:node`, the RML-Core mapping beside them; chunks of 2^16 rows, Snappy (the package's only codec) |
 | server | `@ldf/server` 3.3.0 (`server/`), its `HdtDatasource` (Node bindings of hdt-cpp, `hdt` 3.3.2), one worker, pages of 100 (the default), preset QPF | `client/src/static.mjs`: GET and HEAD of a file, whole or one byte range, and nothing else: no listing, compression or cache |
-| client | Comunica `@comunica/query-sparql` 5.5.1, the server's dataset URL its one source; a new engine per cold query | `@kanzo-tech/graphar` 0.1.0-alpha.2 `attach` over DuckDB 1.5.5 in the client; a triple pattern is `graph.rdf.match(pattern).sql`, a BGP the join of its patterns' queries on their shared variables (`client/src/gar.mjs`) |
+| client | Comunica `@comunica/query-sparql` 5.5.1, the server's dataset URL its one source; a new engine per cold query | `@kanzo-tech/graphar` 0.1.0-alpha.4: `attach` over DuckDB 1.5.5 in the client, read as RDF by `rdf(graph)` from `@kanzo-tech/graphar/rdf`; a triple pattern is `rdf(graph).match(pattern).sql`, a BGP the join of its patterns' queries on their shared variables (`client/src/gar.mjs`) |
 
 Both servers are Node processes on 127.0.0.1, and both clients reach them through one counting
 proxy (`client/src/proxy.mjs`, a process of its own), which counts every request and the bytes it
@@ -85,7 +85,20 @@ For each query and each side:
 round trip to a server that is not on localhost: on localhost a request costs next to nothing, which
 hides what a request count costs. `--clients` runs that many client processes at once, each the
 whole workload as one session, per side, with no added latency: `total_ms` is from the start
-signal to the last client's end, with the requests, bytes and server CPU of all of them.
+signal to the last client's end, with the requests, bytes and server CPU of all of them, and
+`clients`, each client's own time or what became of it.
+
+A client that fails is recorded with its cause, and the run keeps its figures: `error` names each
+failed client, and `clients` holds, per client, the error and `exit` (its exit code or signal) and
+`peak_rss_bytes` (its process tree's resident memory, sampled every 200 ms from `/proc`). A query
+that fails in the client (an HTTP error Comunica gives up on, a DuckDB error) is the client's own
+`{"error"}` line, naming the query; a client killed from outside writes nothing, and the bench says
+why from its exit: SIGKILL that the harness did not send, which is what the kernel's out-of-memory
+killer sends, with the peak memory it had reached; a timeout, the harness's own kill. Every
+response that was not a success is counted by the proxy by status, `http_errors` (`502` is the
+proxy's own, for a connection the server refused or reset). Before this, a client that died was
+read as a line it never wrote, and the results held `"undefined" is not valid JSON` in place of the
+cause.
 
 A query that runs past `--timeout` (900 s) is recorded with its error and no figures.
 
@@ -100,8 +113,8 @@ A query that runs past `--timeout` (900 s) is recorded with its error and no fig
 - At scale 60, 4 and 8 Comunica clients at once did not finish, and the results file holds the
   error for them: the host's memory limit (15.7 GiB) was reached and the kernel's OOM killer ended
   Comunica client processes of 1.6 and 3.0 GB resident (`lubm_q2` joins 72,000 students in the
-  client), and with 8 the server also reset connections (the proxy's 502s). The bench reports such
-  a client only as having answered no result.
+  client), and with 8 the server also reset connections (the proxy's 502s). That run's results
+  file holds a parse error in place of the cause (above); the bench now records it.
 
 ## lubm-uba
 
@@ -114,10 +127,10 @@ entailments are in the data, so both clients run them as plain BGPs, with no rea
 over TPF, and GAR as the join of its patterns' queries. Both must count the same rows, and at one
 university those are LUBM's answers (4, 0, 6, 34, 719, 7790, 67, 7790, 208, 4, 224, 15, 1, 5916).
 
-Its GAR is written by [`gar-writer/`](gar-writer) rather than by `@kanzo-tech/graphar/write`: the
-package's writer types each subject by the one class its shape fixes, and lubm-uba's shapes fix
-none (after materialisation `rdf:type` is a set, and a `GraduateCourse` is also a `Course`).
-`gar-writer` is the same graphar-rdf, at the rev the package is built from (v0.1.0-alpha.2,
-`a78f514`), taking each subject's shape from the generator's `shape-map.txt`, with the package's
+Its GAR is written by [`gar-writer/`](gar-writer) rather than by `@kanzo-tech/graphar/write`:
+lubm-uba's shapes fix no class (after materialisation `rdf:type` is a set, and a `GraduateCourse`
+is also a `Course`), so each subject's label is the generator's `shape-map.txt`, not its class.
+`gar-writer` is the same graphar-rdf, at the rev the package is built from (v0.1.0-alpha.4,
+`8b19600`), taking each subject's shape from the generator's `shape-map.txt`, with the package's
 Snappy and chunks of 2^16 rows; the client reads it with the package as it reads `lubm`'s. Its
 build is Cargo's (`cargo run --release` in `gar-writer/`, which the bench runs).

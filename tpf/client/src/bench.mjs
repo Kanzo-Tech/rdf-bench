@@ -214,6 +214,7 @@ async function measured(side, server, clientChild, body) {
     bytes: stats.bytes,
     body_bytes: stats.body_bytes,
     request_bytes: stats.request_bytes,
+    http_errors: stats.http_errors,
     server_cpu_ms: cpuMs(server) - s0,
     client_cpu_ms: (c1.user + c1.system) / 1000 + (k1 - k0),
   };
@@ -321,36 +322,137 @@ async function sessions(servers, a) {
   return out;
 }
 
-/** `n` client processes running the workload at once against one approach. */
+/** The resident memory of every process under `root`, in bytes (`VmRSS` of `/proc/<pid>/status`); null off Linux. */
+function rssBytes(root) {
+  let kb = 0;
+  let any = false;
+  for (const p of tree(root)) {
+    try {
+      const m = /^VmRSS:\s+(\d+) kB/m.exec(readFileSync(`/proc/${p}/status`, 'utf8'));
+      if (m) {
+        kb += Number(m[1]);
+        any = true;
+      }
+    } catch {}
+  }
+  return any ? kb * 1024 : null;
+}
+
+/**
+ * One client process of the concurrency runs, watched: its lines on stdout, the tail of its stderr
+ * (also passed on to ours), how it exited, and the peak resident memory of its process tree, sampled
+ * every 200 ms. What a client that answered nothing died of is then said from these, never parsed out
+ * of a line it did not write.
+ */
+function client(approach, base, workload) {
+  const child = spawn('node', [here('./client.mjs'), approach, base, workload], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const c = { child, lines: createInterface({ input: child.stdout })[Symbol.asyncIterator](), stderr: '', peak: null, killed: null };
+  child.stderr.on('data', (chunk) => {
+    process.stderr.write(chunk);
+    c.stderr = (c.stderr + chunk.toString()).slice(-2000);
+  });
+  c.exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
+  const sample = () => {
+    const rss = rssBytes(child.pid);
+    if (rss !== null && rss > (c.peak ?? 0)) c.peak = rss;
+  };
+  const timer = setInterval(sample, 200);
+  c.exited.then(() => clearInterval(timer));
+  return c;
+}
+
+/**
+ * The client's next line, as JSON. A client that ends its output without one has exited: the answer
+ * is then why, from its exit status, the harness's own kill (`killed`), its peak memory and the last
+ * of its stderr. A signal the harness did not send is the system's: SIGKILL is what the kernel's
+ * OOM killer (Linux) or jetsam (macOS) sends, and the peak memory says how large it had grown.
+ */
+async function answer(c) {
+  const { value, done } = await c.lines.next();
+  if (!done) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return { error: `the client wrote ${JSON.stringify(value.slice(0, 200))}, not JSON` };
+    }
+  }
+  const { code, signal } = await c.exited;
+  const peak = c.peak === null ? null : Math.round(c.peak / 2 ** 20);
+  const how =
+    c.killed ??
+    (signal
+      ? `killed by ${signal}, which the harness did not send${signal === 'SIGKILL' ? " (what the kernel's out-of-memory killer sends)" : ''}`
+      : `exited with code ${code} without an answer`);
+  const tail = c.stderr.trim().split('\n').slice(-3).join(' | ');
+  return {
+    error: `${how}${peak === null ? '' : `, peak resident ${peak} MiB`}${tail ? `; stderr: ${tail}` : ''}`,
+    exit: { code, signal },
+    peak_rss_bytes: c.peak,
+  };
+}
+
+/**
+ * `n` client processes running the workload at once against one approach. A client that fails is
+ * recorded with its cause (`clients`, and `error` naming each); the figures of the run are kept, and
+ * the proxy's count of every response that was not a success (`http_errors`, by status) says what
+ * the server answered.
+ */
 async function concurrent(approach, n, servers, a) {
   const base = approach === 'tpf' ? servers.tpfUrl : servers.garUrl;
-  const children = [];
-  for (let i = 0; i < n; i++) {
-    const child = spawn('node', [here('./client.mjs'), approach, base, a.workload], { stdio: ['pipe', 'pipe', 'inherit'] });
-    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-    children.push({ child, lines });
-  }
-  for (const c of children) {
-    const { value } = await c.lines.next();
-    if (value !== 'ready') throw new Error(`a client said ${value}`);
+  const children = Array.from({ length: n }, () => client(approach, base, a.workload));
+  const killAll = (why) =>
+    children.forEach((c) => {
+      c.killed ??= why;
+      c.child.kill('SIGKILL');
+    });
+  try {
+    for (const c of children) {
+      const { value, done } = await c.lines.next();
+      if (done || value !== 'ready') {
+        const why = done ? (await answer(c)).error : `said ${value}`;
+        throw new Error(`a client did not get ready: ${why}`);
+      }
+    }
+  } catch (e) {
+    killAll('killed by the harness: another client did not get ready');
+    return { error: e.message };
   }
   const server = approach === 'tpf' ? servers.tpf.pid : servers.static.pid;
   try {
-    return await measured(approach, server, null, () =>
+    const r = await measured(approach, server, null, () =>
       withTimeout(
         (async () => {
           const t0 = performance.now();
           for (const c of children) c.child.stdin.write('go\n');
-          const results = await Promise.all(children.map(async (c) => JSON.parse((await c.lines.next()).value)));
-          return { total_ms: performance.now() - t0, client_ms: results.map((r) => r.ms), rows: results.map((r) => r.rows) };
+          const results = await Promise.all(children.map(answer));
+          return { total_ms: performance.now() - t0, results };
         })(),
         a.timeout * QUERIES.length,
-        () => children.forEach((c) => c.child.kill()),
+        () => killAll(`killed by the harness after ${a.timeout * QUERIES.length} s, the run's timeout`),
       ),
     );
+    const { results, ...rest } = r;
+    const failed = results.map((x, i) => [i, x]).filter(([, x]) => x.error);
+    const clients = results.map((x) =>
+      x.error ? { error: x.error, exit: x.exit ?? null, peak_rss_bytes: x.peak_rss_bytes ?? null } : { ms: x.ms },
+    );
+    const out = {
+      ...rest,
+      client_ms: results.filter((x) => !x.error).map((x) => x.ms),
+      rows: results.filter((x) => !x.error).map((x) => x.rows),
+      clients,
+    };
+    if (failed.length) {
+      out.error = `${failed.length} of ${n} clients failed: ${failed.map(([i, x]) => `client ${i}: ${x.error}`).join('; ')}`;
+    }
+    return out;
   } catch (e) {
-    children.forEach((c) => c.child.kill());
-    return { error: e.message };
+    killAll('killed by the harness after the run failed');
+    const clients = await Promise.all(children.map(answer));
+    return { error: e.message, clients: clients.map(({ error, exit, peak_rss_bytes }) => ({ error, exit, peak_rss_bytes })) };
+  } finally {
+    // No client outlives its run, whatever became of it.
+    for (const c of children) if (c.child.exitCode === null && c.child.signalCode === null) c.child.kill('SIGKILL');
   }
 }
 
@@ -444,15 +546,15 @@ async function scale(a, s) {
       for (const approach of ['tpf', 'gar']) {
         log(`scale ${s}: ${n} ${approach} clients at once`);
         const r = await concurrent(approach, n, servers, a);
-        if (!r.error) {
-          for (const rows of r.rows) {
-            for (const q of QUERIES) {
-              const want = byLatency[a.latencies[0]].cold[q.name].rows;
-              if (want !== null && rows[q.name] !== want) throw new Error(`${q.name}: a ${approach} client counted ${rows[q.name]}`);
-            }
+        // Every client that answered must have counted what the cold runs counted.
+        for (const rows of r.rows ?? []) {
+          for (const q of QUERIES) {
+            const want = byLatency[a.latencies[0]].cold[q.name].rows;
+            if (want !== null && rows[q.name] !== want) throw new Error(`${q.name}: a ${approach} client counted ${rows[q.name]}`);
           }
-          delete r.rows;
         }
+        delete r.rows;
+        if (r.error) log(`  ${n} ${approach} clients: ${r.error}`);
         // The clients are other processes: this one's CPU is none of theirs.
         delete r.client_cpu_ms;
         (concurrency[n] ??= {})[approach] = r;
@@ -498,8 +600,8 @@ function versions() {
       '@kanzo-tech/graphar': pkg('../node_modules/@kanzo-tech/graphar/package.json'),
       'graphar-rdf':
         a.workload === 'lubm-uba'
-          ? 'graphar v0.1.0-alpha.2 (a78f514), the rev inside @kanzo-tech/graphar, natively in ../gar-writer with the shape map of workloads/lubm-uba'
-          : 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.2, a78f514)',
+          ? 'graphar v0.1.0-alpha.4 (8b19600), the rev inside @kanzo-tech/graphar, natively in ../gar-writer with the shape map of workloads/lubm-uba'
+          : 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.4, 8b19600)',
       duckdb: `${v.duckdb} (Python)`,
       fsspec: v.fsspec,
       python: sh(here('../.venv/bin/python'), ['--version']),
