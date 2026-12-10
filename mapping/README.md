@@ -12,14 +12,14 @@ that build different graphs measures nothing.
    as RDF terms, and again as values (IRIs percent-decoded, numbers compared as numbers), so that a
    difference in spelling is not mistaken for a different graph.
 3. **Where fossil's time goes.** The fossil host reports `compile_ms` (describing each source on
-   DuckDB, reading the shapes, checking the program and lowering it to its one query) and `run_ms`
+   DuckDB, reading the shapes, checking the program and lowering it to its queries, one per vertex type) and `run_ms`
    (running that query on DuckDB and writing its rows as N-Triples).
 
 ## Engines
 
 | engine | version | how it runs |
 |---|---|---|
-| `fossil` | the fossil-lang commit `driver/Cargo.toml` pins | `driver/`: the host fossil-lang's `crates/fossil-sql/tests/support` is, natively. fossil runs nothing since fossil-lang PR 71: the driver describes the sources and compiles the program to `fossil_sql::artefact()`, one query whose rows are the triples, and runs it on an in-memory DuckDB (the `duckdb` crate at fossil-lang's pin, bundled), writing its rows as N-Triples as they arrive |
+| `fossil` | the fossil-lang commit `driver/Cargo.toml` pins | `driver/`: the host fossil-lang's `crates/fossil-sql/tests/support` is, natively. fossil runs nothing since fossil-lang PR 71: the driver describes the sources and compiles the program to `fossil_sql::artefact()`, one query per vertex type whose rows are the triples, and runs them on an in-memory DuckDB (the `duckdb` crate at fossil-lang's pin, bundled), writing its rows as N-Triples as they arrive |
 | `rmlmapper` | 8.1.0 | `java -Xmx8g -jar rmlmapper-8.1.0-r380-all.jar -m mapping.rml.ttl -s nquads` |
 | `morph-kgc` | 2.10.0 | its default of two processes per CPU |
 | `morph-kgc-1p` | 2.10.0 | `number_of_processes=1`, which separates its parallelism from its algorithm |
