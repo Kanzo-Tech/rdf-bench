@@ -52,15 +52,16 @@ mode as `versions.gar_http`, with the httpfs or fsspec version beside it.
 
 - `--http httpfs`: DuckDB's own `httpfs` extension (`INSTALL httpfs; LOAD httpfs`), which DuckDB
   downloads from extensions.duckdb.org; its other settings are left at their defaults. The
-  requests and bytes are httpfs's: it buffers small reads and may issue fewer, larger requests.
-  [`results/tpf-httpfs.json`](../results/tpf-httpfs.json) is this mode.
+  requests and bytes are httpfs's. It does not issue fewer requests than fsspec: at `lubm` scale
+  60 it issued about 17% more (2,402 against 2,050 over the twelve cold queries) for the same bytes
+  within 0.3%. [`results/tpf.json`](../results/tpf.json) is this mode.
 - `--http fsspec` (the default): the first host's egress proxy refused extensions.duckdb.org, and
   building the extension from source; neither `@duckdb/node-api` nor DuckDB-WASM (whose `parquet`
   is itself a download) reads a remote Parquet file without it. So HTTP goes through the one hook
   DuckDB offers any file system, an fsspec file system: one HEAD when DuckDB opens a file (its size
   and time, as httpfs's one HEAD gives them), and one ranged GET of exactly the bytes DuckDB reads,
   with no read-ahead and no cache across opens. The requests and bytes are therefore DuckDB's own
-  reads, one GET each. [`results/tpf.json`](../results/tpf.json) is this mode.
+  reads, one GET each. [`results/tpf-fsspec.json`](../results/tpf-fsspec.json) is this mode.
 
 ## What it measures
 
@@ -101,10 +102,10 @@ A query that runs past `--timeout` (900 s) is recorded with its error and no fig
 - Localhost: no network latency, bandwidth or TLS, but for the added latency, which is per request
   and fixed.
 - Clients and servers share one host, its cores, and any other work on it.
-- In `results/tpf.json` the GAR client's HTTP is not httpfs's (above).
+- In `results/tpf-fsspec.json` the GAR client's HTTP is not httpfs's (above).
 - GAR is written in Snappy, formats/'s GAR in zstd: `@kanzo-tech/graphar/write` sets no codec.
 - TPF's HDT is made by hdt-java and read by hdt-cpp; formats/'s by the `hdt` crate.
-- At scale 60, 4 and 8 Comunica clients at once did not finish, and the results file holds the
+- On the first host (4 cores, 15.7 GiB), at scale 60, 4 and 8 Comunica clients at once did not finish, and the results file holds the
   error for them: the host's memory limit (15.7 GiB) was reached and the kernel's OOM killer ended
   Comunica client processes of 1.6 and 3.0 GB resident (`lubm_q2` joins 72,000 students in the
   client), and with 8 the server also reset connections (the proxy's 502s). The bench reports such
