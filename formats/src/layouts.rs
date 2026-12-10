@@ -174,11 +174,7 @@ fn write_vp(dir: &Path, triples: &[Triple]) -> Vec<Vp> {
         .collect()
 }
 
-fn write_gar(
-    dir: &Path,
-    shapes: &shapes::Shapes,
-    subjects: Vec<Subject>,
-) -> graphar_rdf::Written {
+fn write_gar(dir: &Path, shapes: &shapes::Shapes, subjects: Vec<Subject>) -> graphar_rdf::Written {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).expect("the GAR directory");
     let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
