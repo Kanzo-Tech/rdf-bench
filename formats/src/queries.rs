@@ -1,5 +1,6 @@
 //! The six accesses, on every layout that has an access path, and the time to load N-Triples:
 //! timed on local files, and counted in requests and bytes over object storage ([`crate::remote`]).
+//! Each workload states them in its own vocabulary ([`queries`]).
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -8,7 +9,8 @@ use duckdb::Connection;
 use graphar_rdf::{Cardinality, Object, Schema, Storage};
 use serde_json::{Map, Value, json};
 
-use crate::layouts::Written;
+use crate::layouts::{Vp, Written};
+use crate::workload::Workload;
 use crate::{remote, timed, zarr};
 
 const UB: &str = "http://lubm.example.org/";
@@ -24,41 +26,94 @@ pub struct Access {
 
 /// One access, as each layout asks it.
 pub struct Query {
-    name: &'static str,
+    name: String,
     /// On SPO's table `spo` and on GAR's view `rdf`, both `(subject, predicate, object)`.
     triples_sql: String,
     /// On GAR's own tables, where the access is better asked of them than of the view.
     gar_sql: Option<String>,
     /// As an HDT triple pattern, and the bounds of the objects' lexical form it returns.
     hdt: (Option<String>, Option<String>, Option<String>),
-    object_range: Option<(&'static str, &'static str)>,
+    object_range: Option<(String, String)>,
 }
 
 impl Query {
     /// The filter [`Query::object_range`] puts on an object as HDT and Zarr give it: the lexical
     /// form, between the quotes of a literal.
     fn in_range(&self, object: &str) -> bool {
-        self.object_range.is_none_or(|(low, high)| {
+        self.object_range.as_ref().is_none_or(|(low, high)| {
             let lexical = object
                 .trim_start_matches('"')
                 .split('"')
                 .next()
                 .unwrap_or("");
-            (low..=high).contains(&lexical)
+            low.as_str() <= lexical && lexical <= high.as_str()
         })
     }
 
     /// The access as the Jelly harness asks it.
     pub fn jelly(&self) -> crate::jelly::Access<'_> {
         crate::jelly::Access {
-            name: self.name,
+            name: &self.name,
             terms: [&self.hdt.0, &self.hdt.1, &self.hdt.2].map(|t| t.as_deref()),
-            range: self.object_range,
+            range: self
+                .object_range
+                .as_ref()
+                .map(|(l, h)| (l.as_str(), h.as_str())),
         }
     }
 }
 
-pub fn queries() -> Vec<Query> {
+/// The six accesses of `workload`.
+pub fn queries(workload: Workload) -> Vec<Query> {
+    match workload {
+        Workload::Lubm => lubm(),
+        Workload::LubmUba => lubm_uba(),
+    }
+}
+
+/// `lubm-uba`'s accesses, as its `queries.json` states them: a triple pattern each, and a range on
+/// the object's lexical form.
+fn lubm_uba() -> Vec<Query> {
+    use lubm_uba::Pattern;
+    lubm_uba::queries()
+        .into_iter()
+        .filter(|q| q.kind == "access")
+        .map(|q| {
+            let [pattern] = &q.patterns[..] else {
+                panic!("{}: an access is one triple pattern", q.name)
+            };
+            // Each bound term: its text in SPO's columns, and as an HDT pattern names it.
+            let [s, p, o] = [0, 1, 2].map(|k| match &pattern[k] {
+                Pattern::Var(_) => None,
+                Pattern::Iri(i) => Some((i.clone(), i.clone())),
+                Pattern::Literal(v, None) => Some((v.clone(), format!("\"{v}\""))),
+                Pattern::Literal(..) => panic!("{}: lubm-uba's literals are simple", q.name),
+            });
+            let mut conditions = Vec::new();
+            for (column, term) in [("subject", &s), ("predicate", &p), ("object", &o)] {
+                if let Some((text, _)) = term {
+                    conditions.push(format!("{column} = {}", lit(text)));
+                }
+            }
+            let object_range = q.filters.first().map(|f| (f.low.clone(), f.high.clone()));
+            if let Some((low, high)) = &object_range {
+                conditions.push(format!("object BETWEEN {} AND {}", lit(low), lit(high)));
+            }
+            Query {
+                name: q.name,
+                triples_sql: format!(
+                    "SELECT count(*) FROM rdf WHERE {}",
+                    conditions.join(" AND ")
+                ),
+                gar_sql: None,
+                hdt: (s.map(|t| t.1), p.map(|t| t.1), o.map(|t| t.1)),
+                object_range,
+            }
+        })
+        .collect()
+}
+
+fn lubm() -> Vec<Query> {
     let professor = format!("{UB}University0/Department0/Professor3");
     let student = format!("{UB}University0/Department0/Student7");
     let course = format!("{UB}University0/Department0/Course5");
@@ -67,21 +122,21 @@ pub fn queries() -> Vec<Query> {
     let enrolled = format!("{UB}enrolled");
     vec![
         Query {
-            name: "subject",
+            name: "subject".to_owned(),
             triples_sql: format!("SELECT count(*) FROM rdf WHERE subject = '{professor}'"),
             gar_sql: None,
             hdt: (Some(professor.clone()), None, None),
             object_range: None,
         },
         Query {
-            name: "predicate",
+            name: "predicate".to_owned(),
             triples_sql: format!("SELECT count(*) FROM rdf WHERE predicate = '{takes}'"),
             gar_sql: None,
             hdt: (None, Some(takes.clone()), None),
             object_range: None,
         },
         Query {
-            name: "predicate_object",
+            name: "predicate_object".to_owned(),
             triples_sql: format!(
                 "SELECT count(*) FROM rdf WHERE predicate = '{name}' AND object = 'Course 5'"
             ),
@@ -90,7 +145,7 @@ pub fn queries() -> Vec<Query> {
             object_range: None,
         },
         Query {
-            name: "date_range",
+            name: "date_range".to_owned(),
             // SPO's dates are text, which for `YYYY-MM-DD` compares as the dates do.
             triples_sql: format!(
                 "SELECT count(*) FROM rdf WHERE predicate = '{enrolled}' \
@@ -102,10 +157,10 @@ pub fn queries() -> Vec<Query> {
                     .to_owned(),
             ),
             hdt: (None, Some(enrolled.clone()), None),
-            object_range: Some(("2015-01-01", "2015-12-31")),
+            object_range: Some(("2015-01-01".to_owned(), "2015-12-31".to_owned())),
         },
         Query {
-            name: "out_neighbourhood",
+            name: "out_neighbourhood".to_owned(),
             triples_sql: format!(
                 "SELECT count(*) FROM rdf WHERE subject = '{student}' AND predicate = '{takes}'"
             ),
@@ -114,7 +169,7 @@ pub fn queries() -> Vec<Query> {
             object_range: None,
         },
         Query {
-            name: "in_neighbourhood",
+            name: "in_neighbourhood".to_owned(),
             triples_sql: format!(
                 "SELECT count(*) FROM rdf WHERE predicate = '{takes}' AND object = '{course}'"
             ),
@@ -219,6 +274,36 @@ fn gar_views(dir: &Path, schema: &Schema) -> (String, Vec<(String, String)>) {
     (sql, branches)
 }
 
+/// VP's tables as DuckDB views, each over its file, by its name.
+fn vp_views(vp: &[Vp]) -> String {
+    vp.iter()
+        .map(|t| {
+            format!(
+                "CREATE VIEW {} AS SELECT * FROM read_parquet({});\n",
+                quoted(&t.table),
+                lit(&t.file.display().to_string())
+            )
+        })
+        .collect()
+}
+
+/// The triples of VP's tables that can hold `predicate` (every table for none), as one
+/// `UNION ALL` of `(subject, predicate, object)`: what a reader of the vertical partitioning
+/// reads for a pattern, the one table of a bound predicate, or all of them.
+fn vp_union(vp: &[Vp], predicate: Option<&str>) -> String {
+    vp.iter()
+        .filter(|t| predicate.is_none_or(|p| p == t.predicate))
+        .map(|t| {
+            format!(
+                "SELECT subject, {} AS predicate, object FROM {}",
+                lit(&t.predicate),
+                quoted(&t.table)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\nUNION ALL\n")
+}
+
 /// The branches that can hold `predicate` (all of them for none), as one `UNION ALL`: what a
 /// reader that has the mapping reads for a pattern whose predicate is bound.
 fn union(branches: &[(String, String)], predicate: Option<&str>) -> String {
@@ -243,14 +328,16 @@ fn zarr_term(t: &str) -> String {
     }
 }
 
-/// Every access on SPO, GAR, HDT and Zarr, and N-Triples' and HDT's load times.
-pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
+/// Every access on SPO, VP, GAR, HDT and Zarr, and N-Triples' and HDT's load times.
+pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
     let spo = Connection::open_in_memory().expect("DuckDB");
     spo.execute_batch(&format!(
         "CREATE VIEW rdf AS SELECT * FROM read_parquet({});",
         lit(&w.spo.display().to_string())
     ))
     .expect("the SPO view");
+    let vp = Connection::open_in_memory().expect("DuckDB");
+    vp.execute_batch(&vp_views(&w.vp)).expect("the VP views");
     let gar = Connection::open_in_memory().expect("DuckDB");
     let (setup, branches) = gar_views(&w.gar, &w.schema);
     gar.execute_batch(&setup).expect("the GAR views");
@@ -275,14 +362,28 @@ pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
         w.triples,
         "GAR"
     );
+    assert_eq!(
+        count(
+            &vp,
+            &format!("SELECT count(*) FROM ({}) AS rdf", vp_union(&w.vp, None))
+        ) as usize,
+        w.triples,
+        "VP"
+    );
 
     let local_zarr = zarr::Zarr::open_local(&w.zarr);
     let rt = tokio::runtime::Runtime::new().expect("a runtime");
     let mut seconds = Map::new();
     let mut rows = Map::new();
     let mut remote_costs = Map::new();
-    for q in queries() {
+    for q in queries(workload) {
         let (spo_s, spo_n) = timed(runs, || count(&spo, &q.triples_sql));
+        // VP: the table of the bound predicate, or every table.
+        let vp_sql = q.triples_sql.replace(
+            "FROM rdf",
+            &format!("FROM ({}) AS rdf", vp_union(&w.vp, q.hdt.1.as_deref())),
+        );
+        let (vp_s, vp_n) = timed(runs, || count(&vp, &vp_sql));
         // GAR twice: through the view of every triples map, and through the ones that can hold
         // the bound predicate (or the typed table, for the date range).
         let (view_s, view_n) = timed(runs, || count(&gar, &q.triples_sql));
@@ -308,25 +409,26 @@ pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
                 .then_some(&in_range as &dyn Fn(&str) -> bool),
         };
         let (zarr_s, zarr_n) = timed(runs, || local_zarr.count(&pattern));
-        let jelly = &w.jelly.access[q.name];
+        let jelly = &w.jelly.access[q.name.as_str()];
         let (jelly_s, jelly_n) = (
             jelly["seconds"].as_f64().expect("seconds"),
             jelly["rows"].as_u64().expect("rows"),
         );
         assert!(
             spo_n == gar_n
+                && vp_n == gar_n
                 && gar_n == hdt_n
                 && view_n == gar_n
                 && zarr_n == gar_n
                 && jelly_n == gar_n,
-            "{}: SPO {spo_n}, GAR {gar_n} (view {view_n}), HDT {hdt_n}, Zarr {zarr_n}, Jelly {jelly_n}",
+            "{}: SPO {spo_n}, VP {vp_n}, GAR {gar_n} (view {view_n}), HDT {hdt_n}, Zarr {zarr_n}, Jelly {jelly_n}",
             q.name
         );
         seconds.insert(
-            q.name.to_owned(),
-            json!({"spo": spo_s, "gar": gar_s, "gar_view": view_s, "hdt": hdt_s, "zarr": zarr_s, "jelly": jelly_s}),
+            q.name.clone(),
+            json!({"spo": spo_s, "vp": vp_s, "gar": gar_s, "gar_view": view_s, "hdt": hdt_s, "zarr": zarr_s, "jelly": jelly_s}),
         );
-        rows.insert(q.name.to_owned(), json!(gar_n));
+        rows.insert(q.name.clone(), json!(gar_n));
 
         // Over object storage, cold: requests and bytes, and the same answer.
         let spo_dir = w.spo.parent().expect("a directory");
@@ -334,18 +436,29 @@ pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
         let spo_layout = remote::Layout::Files(vec![("rdf".to_owned(), spo_file.into_owned())]);
         let (spo_r, spo_cost) =
             rt.block_on(remote::count_sql(spo_dir, &spo_layout, &q.triples_sql));
+        let vp_dir = w.vp[0].file.parent().expect("VP's directory");
+        let vp_layout = remote::Layout::Files(
+            w.vp.iter()
+                .map(|t| {
+                    let file = t.file.file_name().expect("a file").to_string_lossy();
+                    (t.table.clone(), file.into_owned())
+                })
+                .collect(),
+        );
+        let (vp_r, vp_cost) = rt.block_on(remote::count_sql(vp_dir, &vp_layout, &vp_sql));
         let gar_layout = remote::Layout::Gar(&w.gar_info);
         let (gar_r, gar_cost) = rt.block_on(remote::count_sql(&w.gar, &gar_layout, &routed));
         let (zarr_r, zarr_cost) = remote::count_zarr(&w.zarr, &pattern);
         assert!(
-            spo_r == gar_n && gar_r == gar_n && zarr_r == gar_n,
-            "{} remote: SPO {spo_r}, GAR {gar_r}, Zarr {zarr_r}, local {gar_n}",
+            spo_r == gar_n && vp_r == gar_n && gar_r == gar_n && zarr_r == gar_n,
+            "{} remote: SPO {spo_r}, VP {vp_r}, GAR {gar_r}, Zarr {zarr_r}, local {gar_n}",
             q.name
         );
         remote_costs.insert(
-            q.name.to_owned(),
+            q.name.clone(),
             json!({
                 "spo": spo_cost,
+                "vp": vp_cost,
                 "gar": gar_cost,
                 "zarr": zarr_cost,
                 "hdt": remote::whole(&w.hdt),

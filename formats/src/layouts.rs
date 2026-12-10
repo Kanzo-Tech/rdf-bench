@@ -1,4 +1,4 @@
-//! The same triples written seven ways, each timed and measured on disk.
+//! The same triples written eight ways, each timed and measured on disk.
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use arrow_array::{ArrayRef, RecordBatch, StringArray};
 use futures::executor::block_on;
-use graphar_rdf::{Options, Schema, ShapeMap, Typing, shapes, write};
+use graphar_rdf::{Options, Schema, Typing, shapes, write};
 use object_store::local::LocalFileSystem;
 use oxrdf::{NamedOrBlankNode, Term, Triple};
 use oxttl::NTriplesSerializer;
@@ -17,6 +17,7 @@ use parquet::file::properties::WriterProperties;
 use serde_json::{Value, json};
 
 use crate::timed;
+use crate::workload::Workload;
 
 /// What [`write_all`] wrote, and where.
 pub struct Written {
@@ -25,6 +26,8 @@ pub struct Written {
     pub nt: PathBuf,
     pub hdt: PathBuf,
     pub spo: PathBuf,
+    /// The vertical partitioning: a table per predicate.
+    pub vp: Vec<Vp>,
     pub gar: PathBuf,
     pub gar_info: graphar_info::GraphInfo,
     pub zarr: PathBuf,
@@ -39,11 +42,18 @@ pub struct Written {
     pub validate_share: Option<f64>,
 }
 
+/// One table of the vertical partitioning: the predicate, its table's name and its file.
+pub struct Vp {
+    pub predicate: String,
+    pub table: String,
+    pub file: PathBuf,
+}
+
 /// The rows of a GAR chunk: 2^16, so that the largest tables of the larger scales are several
 /// chunks.
 pub const CHUNK_SIZE: u64 = 1 << 16;
 
-/// Parquet's settings for GAR and SPO alike: zstd, and the writer's default row groups.
+/// Parquet's settings for GAR, SPO and VP alike: zstd, and the writer's default row groups.
 pub fn props() -> WriterProperties {
     WriterProperties::builder()
         .set_compression(Compression::ZSTD(ZstdLevel::default()))
@@ -99,11 +109,10 @@ fn spo_row(t: &Triple) -> [Option<String>; 5] {
     ]
 }
 
-fn write_spo(path: &Path, triples: &[Triple]) {
-    let mut rows: Vec<[Option<String>; 5]> = triples.iter().map(spo_row).collect();
+/// One Parquet file at `path` of text columns `names`, the rows sorted and distinct.
+fn write_table<const N: usize>(path: &Path, names: [&str; N], mut rows: Vec<[Option<String>; N]>) {
     rows.sort();
     rows.dedup();
-    let names = ["subject", "predicate", "object", "datatype", "lang"];
     let batch = RecordBatch::try_from_iter(names.iter().enumerate().map(|(i, n)| {
         let column: ArrayRef = Arc::new(
             rows.iter()
@@ -113,10 +122,88 @@ fn write_spo(path: &Path, triples: &[Triple]) {
         (*n, column)
     }))
     .expect("a batch");
-    let file = File::create(path).expect("the SPO file");
+    let file = File::create(path).expect("a Parquet file");
     let mut writer = ArrowWriter::try_new(file, batch.schema(), Some(props())).expect("a writer");
     writer.write(&batch).expect("written");
     writer.close().expect("closed");
+}
+
+fn write_spo(path: &Path, triples: &[Triple]) {
+    let names = ["subject", "predicate", "object", "datatype", "lang"];
+    write_table(path, names, triples.iter().map(spo_row).collect());
+}
+
+/// The vertical partitioning of Abadi et al. (VLDB 2007), as S2RDF's VP tables are: a table per
+/// predicate, `subject, object, datatype, lang` as SPO holds them, sorted by subject, one file
+/// each under `dir`, named by the predicate's local name.
+fn write_vp(dir: &Path, triples: &[Triple]) -> Vec<Vp> {
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir).expect("the VP directory");
+    let mut by_predicate: std::collections::BTreeMap<String, Vec<[Option<String>; 4]>> =
+        std::collections::BTreeMap::new();
+    for t in triples {
+        let [s, p, o, dt, lang] = spo_row(t);
+        by_predicate
+            .entry(p.expect("a predicate"))
+            .or_default()
+            .push([s, o, dt, lang]);
+    }
+    let mut taken = std::collections::HashSet::new();
+    by_predicate
+        .into_iter()
+        .map(|(predicate, rows)| {
+            let local: String = predicate
+                .rsplit(['#', '/'])
+                .find(|s| !s.is_empty())
+                .unwrap_or("p")
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect();
+            let table = (1..)
+                .map(|n| match n {
+                    1 => format!("vp_{local}"),
+                    n => format!("vp_{local}_{n}"),
+                })
+                .find(|t| taken.insert(t.clone()))
+                .expect("a free name");
+            let file = dir.join(format!("{table}.parquet"));
+            write_table(&file, ["subject", "object", "datatype", "lang"], rows);
+            Vp {
+                predicate,
+                table,
+                file,
+            }
+        })
+        .collect()
+}
+
+/// The triples graphar-rdf reads back from the graph at `dir` through its mapping must be the
+/// triples written, as a set: the round trip, here with every literal in its canonical form.
+fn round_trip(dir: &Path, info: &graphar_info::GraphInfo, schema: &Schema, triples: &[Triple]) {
+    let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
+    let read = block_on(graphar_rdf::read(
+        &store,
+        &object_store::path::Path::from(""),
+        info,
+        schema,
+    ))
+    .expect("GAR read back");
+    let written: std::collections::HashSet<&Triple> = triples.iter().collect();
+    let back: std::collections::HashSet<&Triple> = read.iter().collect();
+    let missing: Vec<String> = written
+        .difference(&back)
+        .take(3)
+        .map(|t| t.to_string())
+        .collect();
+    let extra: Vec<String> = back
+        .difference(&written)
+        .take(3)
+        .map(|t| t.to_string())
+        .collect();
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "GAR does not read back as the triples written: missing {missing:?}, extra {extra:?}"
+    );
 }
 
 fn write_gar(dir: &Path, typing: &Typing<'_>, triples: &[Triple]) -> graphar_rdf::Written {
@@ -164,6 +251,7 @@ fn contents(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
 /// file and mapping. Validate adds only the shapes document it validated against and names it in
 /// the graph document's `extra_info`, so those two files are set aside.
 fn same_graph(
+    shapes_text: &str,
     (assumed, assumed_info): (&Path, &graphar_info::GraphInfo),
     (validated, validated_info): (&Path, &graphar_info::GraphInfo),
 ) {
@@ -173,7 +261,7 @@ fn same_graph(
     assert!(!a.contains_key(&shapes), "Assume saves no shapes document");
     assert_eq!(
         v.remove(&shapes).as_deref(),
-        Some(lubm::SHAPES.as_bytes()),
+        Some(shapes_text.as_bytes()),
         "Validate saves the shapes as they were read"
     );
     let (ga, gv) = (
@@ -205,11 +293,18 @@ fn same_graph(
     );
 }
 
-/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, GAR, Zarr and Jelly under `dir`.
-/// GAR is written twice when `validate`: under [`Typing::Assume`], the layout measured, and under
-/// [`Typing::Validate`], timed and compared with it.
-pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) -> Written {
-    let shapes = shapes::shacl::from_turtle(lubm::SHAPES).expect("the shapes");
+/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, VP, GAR, Zarr and Jelly under
+/// `dir`. GAR is written twice when `validate`: under [`Typing::Assume`], the layout measured,
+/// with the workload's shape map, and under [`Typing::Validate`], timed and compared with it; and
+/// read back once, which must give the triples written.
+pub fn write_all(
+    dir: &Path,
+    workload: Workload,
+    triples: &[Triple],
+    runs: usize,
+    validate: bool,
+) -> Written {
+    let shapes = shapes::shacl::from_turtle(workload.shapes()).expect("the shapes");
     let nt = dir.join("data.nt");
     let mut out =
         NTriplesSerializer::new().for_writer(BufWriter::new(File::create(&nt).expect("NT")));
@@ -240,16 +335,24 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
     let spo = dir.join("spo.parquet");
     let (spo_seconds, ()) = timed(runs, || write_spo(&spo, triples));
 
+    let vp_dir = dir.join("vp");
+    let (vp_seconds, vp) = timed(runs, || write_vp(&vp_dir, triples));
+
     let gar = dir.join("gar");
-    let by_class = ShapeMap::ByClass;
-    let assume = Typing::Assume(shapes.schema(), &by_class);
+    let shape_map = workload.shape_map(triples, shapes.schema());
+    let assume = Typing::Assume(shapes.schema(), &shape_map);
     let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &assume, triples));
+    round_trip(&gar, &summary.info, shapes.schema(), triples);
     let gar_validate_seconds = validate.then(|| {
         let validated = dir.join("gar-validate");
         let (seconds, written) = timed(runs, || {
             write_gar(&validated, &Typing::Validate(&shapes), triples)
         });
-        same_graph((&gar, &summary.info), (&validated, &written.info));
+        same_graph(
+            workload.shapes(),
+            (&gar, &summary.info),
+            (&validated, &written.info),
+        );
         assert_eq!(
             written.triples, summary.triples,
             "Validate and Assume write every triple"
@@ -262,7 +365,7 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
     let (zarr_seconds, ()) = timed(runs, || crate::zarr::write(&zarr, triples));
 
     let jelly_file = dir.join("data.jelly");
-    let queries = crate::queries::queries();
+    let queries = crate::queries::queries(workload);
     let accesses: Vec<_> = queries.iter().map(crate::queries::Query::jelly).collect();
     let jelly = crate::jelly::run(&nt, &jelly_file, runs, &accesses);
     assert_eq!(
@@ -280,10 +383,12 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
         "nt_gz": size(&nt_gz),
         "hdt": size(&hdt),
         "spo": size(&spo),
+        "vp": size(&vp_dir),
         "gar": size(&gar),
         "zarr": size(&zarr),
         "jelly": size(&jelly_file),
         "zarr_files": files(&zarr),
+        "vp_files": files(&vp_dir),
         "gar_files": files(&gar),
         "gar_mapping_ttl": size(&gar.join(graphar_rdf::MAPPING_FILE)),
     });
@@ -297,6 +402,7 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
         nt,
         hdt,
         spo,
+        vp,
         gar,
         gar_info: summary.info.clone(),
         zarr,
@@ -306,6 +412,7 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) ->
             "nt_gz": gz_seconds,
             "hdt": hdt_seconds,
             "spo": spo_seconds,
+            "vp": vp_seconds,
             "gar": gar_seconds,
             "gar_validate": gar_validate_seconds,
             "zarr": zarr_seconds,
