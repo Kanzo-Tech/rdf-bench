@@ -1,0 +1,45 @@
+[package]
+name = "partitioned"
+version = "0.0.0"
+description = "A graph past one wasm instance's memory written as Apache GraphAr by Web Workers that share nothing: E17 (ids by IRI order through a hash map) against E18 (the same ids from external sorting and merge-joins alone)."
+publish = false
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+# Its own workspace: every suite pins its own versions, and none unifies another's.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+# The range writers (`VertexWriter`, `EdgeWriter` over a range of vertex chunks).
+graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "825c138c1e0d2da655b011757066b16b13db3126" }
+graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "825c138c1e0d2da655b011757066b16b13db3126" }
+arrow-array = { version = "60", default-features = false }
+arrow-buffer = { version = "60", default-features = false }
+arrow-ipc = { version = "60", default-features = false, features = ["lz4"] }
+arrow-schema = { version = "60", default-features = false }
+arrow-select = { version = "60", default-features = false }
+parquet = { version = "60", default-features = false }
+object_store = { version = "0.14", default-features = false }
+futures = { version = "0.3", default-features = false, features = ["executor"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+md5 = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "=0.2.120"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
+getrandom = { version = "0.3", features = ["wasm_js"] }
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+
+[dev-dependencies]
+# The dictionary's size in Parquet, uncompressed and ZSTD, beside HDT's Plain Front Coding.
+parquet = { version = "60", default-features = false, features = ["arrow", "zstd"] }
+
+[profile.release]
+debug = false
