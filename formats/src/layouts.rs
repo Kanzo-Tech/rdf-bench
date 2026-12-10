@@ -16,7 +16,6 @@ use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
 use serde_json::{Value, json};
 
-use crate::timed;
 use crate::workload::Workload;
 
 /// What [`write_all`] wrote, and where.
@@ -37,6 +36,8 @@ pub struct Written {
     pub gar_summary: Value,
     pub sizes: Value,
     pub write_seconds: Value,
+    /// Every run behind each median of `write_seconds`.
+    pub write_each: Value,
 }
 
 /// One table of the vertical partitioning: the predicate, its table's name and its file.
@@ -208,7 +209,7 @@ pub fn write_all(dir: &Path, workload: Workload, triples: &[Triple], runs: usize
     out.finish().into_inner().expect("flushed");
 
     let nt_gz = dir.join("data.nt.gz");
-    let (gz_seconds, ()) = timed(runs, || {
+    let (gz_each, ()) = crate::timed_runs(runs, || {
         let mut gz = flate2::write::GzEncoder::new(
             BufWriter::new(File::create(&nt_gz).expect("NT.gz")),
             flate2::Compression::default(),
@@ -219,7 +220,7 @@ pub fn write_all(dir: &Path, workload: Workload, triples: &[Triple], runs: usize
     });
 
     let hdt = dir.join("data.hdt");
-    let (hdt_seconds, ()) = timed(runs, || {
+    let (hdt_each, ()) = crate::timed_runs(runs, || {
         let h = hdt::Hdt::read_nt(&nt).expect("HDT from N-Triples");
         let mut w = BufWriter::new(File::create(&hdt).expect("HDT"));
         h.write(&mut w).expect("HDT written");
@@ -227,19 +228,31 @@ pub fn write_all(dir: &Path, workload: Workload, triples: &[Triple], runs: usize
     });
 
     let spo = dir.join("spo.parquet");
-    let (spo_seconds, ()) = timed(runs, || write_spo(&spo, triples));
+    let (spo_each, ()) = crate::timed_runs(runs, || write_spo(&spo, triples));
 
     let vp_dir = dir.join("vp");
-    let (vp_seconds, vp) = timed(runs, || write_vp(&vp_dir, triples));
+    let (vp_each, vp) = crate::timed_runs(runs, || write_vp(&vp_dir, triples));
 
     let gar = dir.join("gar");
     let subjects = workload.subjects(triples, shapes.schema());
     // The subjects are typed and grouped once, outside the timing: the typing is the producer's.
-    let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &shapes, subjects.clone()));
+    let (gar_each, summary) =
+        crate::timed_runs(runs, || write_gar(&gar, &shapes, subjects.clone()));
 
     let zarr = dir.join("zarr");
-    let (zarr_seconds, ()) = timed(runs, || crate::zarr::write(&zarr, triples));
+    let (zarr_each, ()) = crate::timed_runs(runs, || crate::zarr::write(&zarr, triples));
 
+    let [
+        gz_seconds,
+        hdt_seconds,
+        spo_seconds,
+        vp_seconds,
+        gar_seconds,
+        zarr_seconds,
+    ] = [
+        &gz_each, &hdt_each, &spo_each, &vp_each, &gar_each, &zarr_each,
+    ]
+    .map(|t| crate::median(t));
     let jelly_file = dir.join("data.jelly");
     let queries = crate::queries::queries(workload);
     let accesses: Vec<_> = queries.iter().map(crate::queries::Query::jelly).collect();
@@ -292,6 +305,14 @@ pub fn write_all(dir: &Path, workload: Workload, triples: &[Triple], runs: usize
             "gar": gar_seconds,
             "zarr": zarr_seconds,
             "jelly": jelly.write_seconds,
+        }),
+        write_each: json!({
+            "nt_gz": gz_each,
+            "hdt": hdt_each,
+            "spo": spo_each,
+            "vp": vp_each,
+            "gar": gar_each,
+            "zarr": zarr_each,
         }),
         jelly,
     }

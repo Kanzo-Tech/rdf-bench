@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::layouts::{Vp, Written};
 use crate::workload::Workload;
-use crate::{remote, timed, zarr};
+use crate::{median, remote, timed, timed_runs, zarr};
 
 const UB: &str = "http://lubm.example.org/";
 const RDF_TYPE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
@@ -20,6 +20,8 @@ const RDF_TYPE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 pub struct Access {
     pub load_seconds: Value,
     pub seconds: Value,
+    /// Every run behind each median of `seconds`, in the order they ran.
+    pub each: Value,
     pub rows: Value,
     pub remote: Value,
 }
@@ -390,26 +392,27 @@ pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
     let rt = tokio::runtime::Runtime::new().expect("a runtime");
     let mut seconds = Map::new();
     let mut rows = Map::new();
+    let mut each = Map::new();
     let mut remote_costs = Map::new();
     for q in queries(workload) {
-        let (spo_s, spo_n) = timed(runs, || count(&spo, &q.triples_sql));
+        let (spo_t, spo_n) = timed_runs(runs, || count(&spo, &q.triples_sql));
         // VP: the table of the bound predicate, or every table.
         let vp_sql = q.triples_sql.replace(
             "FROM rdf",
             &format!("FROM ({}) AS rdf", vp_union(&w.vp, q.hdt.1.as_deref())),
         );
-        let (vp_s, vp_n) = timed(runs, || count(&vp, &vp_sql));
+        let (vp_t, vp_n) = timed_runs(runs, || count(&vp, &vp_sql));
         // GAR twice: through the view of every triples map, and through the ones that can hold
         // the bound predicate (or the typed table, for the date range).
-        let (view_s, view_n) = timed(runs, || count(&gar, &q.triples_sql));
+        let (view_t, view_n) = timed_runs(runs, || count(&gar, &q.triples_sql));
         let routed = q.gar_sql.clone().unwrap_or_else(|| {
             q.triples_sql.replace(
                 "FROM rdf",
                 &format!("FROM ({}) AS rdf", union(&branches, q.hdt.1.as_deref())),
             )
         });
-        let (gar_s, gar_n) = timed(runs, || count(&gar, &routed));
-        let (hdt_s, hdt_n) = timed(runs, || {
+        let (gar_t, gar_n) = timed_runs(runs, || count(&gar, &routed));
+        let (hdt_t, hdt_n) = timed_runs(runs, || {
             let (s, p, o) = &q.hdt;
             h.triples_with_pattern(s.as_deref(), p.as_deref(), o.as_deref())
                 .filter(|t| q.in_range(t[2].as_ref()))
@@ -423,7 +426,9 @@ pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
                 .is_some()
                 .then_some(&in_range as &dyn Fn(&str) -> bool),
         };
-        let (zarr_s, zarr_n) = timed(runs, || local_zarr.count(&pattern));
+        let (zarr_t, zarr_n) = timed_runs(runs, || local_zarr.count(&pattern));
+        let [spo_s, vp_s, view_s, gar_s, hdt_s, zarr_s] =
+            [&spo_t, &vp_t, &view_t, &gar_t, &hdt_t, &zarr_t].map(|t| median(t));
         let jelly = &w.jelly.access[q.name.as_str()];
         let (jelly_s, jelly_n) = (
             jelly["seconds"].as_f64().expect("seconds"),
@@ -442,6 +447,10 @@ pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
         seconds.insert(
             q.name.clone(),
             json!({"spo": spo_s, "vp": vp_s, "gar": gar_s, "gar_view": view_s, "hdt": hdt_s, "zarr": zarr_s, "jelly": jelly_s}),
+        );
+        each.insert(
+            q.name.clone(),
+            json!({"spo": spo_t, "vp": vp_t, "gar": gar_t, "gar_view": view_t, "hdt": hdt_t, "zarr": zarr_t}),
         );
         rows.insert(q.name.clone(), json!(gar_n));
 
@@ -489,6 +498,7 @@ pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
             "jelly_decode": w.jelly.decode_seconds,
         }),
         seconds: Value::Object(seconds),
+        each: Value::Object(each),
         rows: Value::Object(rows),
         remote: Value::Object(remote_costs),
     }
