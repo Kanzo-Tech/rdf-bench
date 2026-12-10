@@ -1,0 +1,368 @@
+{
+  "suite": "defects",
+  "generated_by": "mapping/.tools/venv/bin/python mapping/defects/defects.py --tools /tmp/aud/tools",
+  "commit": "be1e10a31171cbe40467f9095d51576eb90565f4",
+  "dirty": false,
+  "date": "2026-12-10T00:10:32Z",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 4,
+    "memory_gib": 15.7,
+    "os": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39"
+  },
+  "runs": 1,
+  "versions": {
+    "fossil": "9e368b36051512b351f4db5fb59e847fc59d71ef",
+    "rmlmapper": "rmlmapper-8.1.0-r380-all.jar",
+    "java": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock",
+    "morph_kgc": "2.10.0",
+    "sdm_rdfizer": "4.7.5.15.4.1",
+    "python": "Python 3.13.18"
+  },
+  "validator": "rudof (pyrudof 0.3.43)",
+  "data": "workloads/gtfs/data/1 (AGENCY.csv, ROUTES.csv)",
+  "cases": [
+    {
+      "case": "base",
+      "defect": "the correct mapping",
+      "engines": {
+        "fossil": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.078,
+          "triples": 42,
+          "conforms": true,
+          "reported": "ok"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.248,
+          "triples": 42,
+          "conforms": true,
+          "reported": "ok",
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.712,
+          "triples": 42,
+          "conforms": true,
+          "reported": "ok",
+          "stderr": "Successfully semantified all datasets in 0.313 seconds."
+        },
+        "morph-kgc": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.909,
+          "triples": 42,
+          "conforms": true,
+          "reported": "ok",
+          "stderr": "INFO | 2026-12-10 00:10:14,115 | Materialization finished in 0.058 seconds."
+        }
+      }
+    },
+    {
+      "case": "unknown-column",
+      "defect": "a column that does not exist (agency_nam for agency_name)",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.035,
+          "reported": "compile",
+          "diagnostic": "compile: name/unknown-field: `agency_nam` is not a field of `AgencyRow`"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.399,
+          "triples": 41,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000"
+          ],
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.713,
+          "triples": 41,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000007 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000007> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000"
+          ],
+          "stderr": "Successfully semantified all datasets in 0.262 seconds."
+        },
+        "morph-kgc": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.877,
+          "reported": "run",
+          "diagnostic": "ValueError: Usecols do not match columns, columns expected but not found: ['agency_nam']"
+        }
+      }
+    },
+    {
+      "case": "wrong-datatype",
+      "defect": "a value of the wrong datatype: the route type, a number, where the shape wants a string",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.035,
+          "reported": "compile",
+          "diagnostic": "compile: type/property-mismatch: `longName` expects String, and this is Integer"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.289,
+          "triples": 42,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \""
+          ],
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.718,
+          "triples": 42,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000c @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000c> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \""
+          ],
+          "stderr": "Successfully semantified all datasets in 0.274 seconds."
+        },
+        "morph-kgc": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.931,
+          "triples": 42,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \"",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000006 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000006> does not conform to gtfs:Route: property gtfs:longName: Datatype error: found xsd:integer, expected xsd:string, lexical form \""
+          ],
+          "stderr": "INFO | 2026-12-10 00:10:20,191 | Materialization finished in 0.054 seconds."
+        }
+      }
+    },
+    {
+      "case": "missing-required",
+      "defect": "a required property not written (an agency's name)",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.037,
+          "reported": "compile",
+          "diagnostic": "compile: shape/missing-required-property: `Agencies` never writes `name`, and Agency requires it"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.285,
+          "triples": 41,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/agency/00000000000000000001 @ http://vocab.gtfs.org/terms#Agency: <http://transport.linkeddata.es/madrid/agency/00000000000000000001> does not conform to gtfs:Agency: property foaf:name: expected exactly 1 value, found 0 (at @gtfs:Agency~foaf:name)",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000b @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000b> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000"
+          ],
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.705,
+          "triples": 41,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000d> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000008 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000008> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000"
+          ],
+          "stderr": "Successfully semantified all datasets in 0.263 seconds."
+        },
+        "morph-kgc": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.856,
+          "triples": 41,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000003> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000b @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000b> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/agency/000000000000000000"
+          ],
+          "stderr": "INFO | 2026-12-10 00:10:23,150 | Materialization finished in 0.056 seconds."
+        }
+      }
+    },
+    {
+      "case": "edge-wrong-type",
+      "defect": "an edge to a vertex of the wrong type: a route's agency pointing at routes",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.034,
+          "reported": "compile",
+          "diagnostic": "compile: type/property-mismatch: `agency` expects Ref<Agency>, and this is Ref<Route>"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.273,
+          "triples": 198,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 13 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 13 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 13 (at @gtfs:Route~gtfs:agency)"
+          ],
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.734,
+          "triples": 42,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000009 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000009> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000"
+          ],
+          "stderr": "Successfully semantified all datasets in 0.268 seconds."
+        },
+        "morph-kgc": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.881,
+          "triples": 42,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000a @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000a> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000001> does not conform to gtfs:Route\n└── property gtfs:agency value <http://transport.linkeddata.es/madrid/metro/routes/000000000000"
+          ],
+          "stderr": "INFO | 2026-12-10 00:10:26,091 | Materialization finished in 0.058 seconds."
+        }
+      }
+    },
+    {
+      "case": "two-templates",
+      "defect": "two subject templates for one type: a second mapping of agencies under another IRI",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.037,
+          "reported": "compile",
+          "diagnostic": "compile: identity/conflicting: `Agencies` and `MoreAgencies` mint two identities for Agency"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.347,
+          "triples": 44,
+          "conforms": true,
+          "reported": "silent",
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.808,
+          "triples": 44,
+          "conforms": true,
+          "reported": "silent",
+          "stderr": "Successfully semantified all datasets in 0.346 seconds."
+        },
+        "morph-kgc": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.938,
+          "triples": 44,
+          "conforms": true,
+          "reported": "silent",
+          "stderr": "INFO | 2026-12-10 00:10:29,255 | Materialization finished in 0.068 seconds."
+        }
+      }
+    },
+    {
+      "case": "join-one-side",
+      "defect": "a join condition that names one side only: the agency joined on the route's own id",
+      "engines": {
+        "fossil": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.038,
+          "reported": "compile",
+          "diagnostic": "compile: pipeline/join-one-side: `join` in `Routes` equates `RouteRow.agency_id` with `RouteRow.route_id`, and both are columns of the left side"
+        },
+        "rmlmapper": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 1.306,
+          "triples": 29,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000005> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)"
+          ],
+          "stderr": "Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock"
+        },
+        "sdm-rdfizer": {
+          "exit": 0,
+          "timed_out": false,
+          "wall_s": 0.769,
+          "triples": 29,
+          "conforms": false,
+          "reported": "validation",
+          "violations": [
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000002> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004 @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/00000000000000000004> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)",
+            "http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000c @ http://vocab.gtfs.org/terms#Route: <http://transport.linkeddata.es/madrid/metro/routes/0000000000000000000c> does not conform to gtfs:Route: property gtfs:agency: expected exactly 1 value, found 0 (at @gtfs:Route~gtfs:agency)"
+          ],
+          "stderr": "Successfully semantified all datasets in 0.280 seconds."
+        },
+        "morph-kgc": {
+          "exit": 1,
+          "timed_out": false,
+          "wall_s": 0.897,
+          "reported": "run",
+          "diagnostic": "ValueError: Usecols do not match columns, columns expected but not found: ['route_id']"
+        }
+      }
+    }
+  ]
+}

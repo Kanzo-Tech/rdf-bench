@@ -11,16 +11,15 @@ that build different graphs measures nothing.
 2. **Equivalence.** Whether fossil and each processor define the same set of triples. They are compared
    as RDF terms, and again as values (IRIs percent-decoded, numbers compared as numbers), so that a
    difference in spelling is not mistaken for a different graph.
-3. **Where fossil's time goes.** The fossil hosts report `serve_ms` (reading the inputs), `run_ms`
-   (compiling, running the queries and encoding the output) and `write_ms` (putting the files on
-   disk).
+3. **Where fossil's time goes.** The fossil host reports `compile_ms` (describing each source on
+   DuckDB, reading the shapes, checking the program and lowering it to its one query) and `run_ms`
+   (running that query on DuckDB and writing its rows as N-Triples).
 
 ## Engines
 
 | engine | version | how it runs |
 |---|---|---|
-| `fossil` | the fossil-lang commit `driver/Cargo.toml` pins | `driver/`: `fossil_df::Executor` natively, the host fossil-lang's `crates/fossil-df/tests/support/native.rs` describes — inputs served from memory, graph written into memory, then copied to disk |
-| `fossil-node` | the same commit | `engines/fossil-node.mjs`: `@fossil-lang/executor` in Node, the wasm32 build that runs in production — one thread, linear memory up to 4 GiB |
+| `fossil` | the fossil-lang commit `driver/Cargo.toml` pins | `driver/`: the host fossil-lang's `crates/fossil-sql/tests/support` is, natively. fossil runs nothing since fossil-lang PR 71: the driver describes the sources and compiles the program to `fossil_sql::artefact()`, one query whose rows are the triples, and runs it on an in-memory DuckDB (the `duckdb` crate at fossil-lang's pin, bundled), writing its rows as N-Triples as they arrive |
 | `rmlmapper` | 8.1.0 | `java -Xmx8g -jar rmlmapper-8.1.0-r380-all.jar -m mapping.rml.ttl -s nquads` |
 | `morph-kgc` | 2.10.0 | its default of two processes per CPU |
 | `morph-kgc-1p` | 2.10.0 | `number_of_processes=1`, which separates its parallelism from its algorithm |
@@ -74,30 +73,41 @@ Semantics* 65, 2020), in its CSV distribution:
 Materialisation only: the benchmark's queries evaluate virtual knowledge graphs and are out of
 scope. At scale 1 the input is ten files and 63,250 rows.
 
-One departure, on fossil's side only:
+Two departures. The first is on both sides:
+
+- **Five IRIs read whole from a column are left out.** `foaf:page` (three times), `gtfs:fareUrl`
+  and `gtfs:routeUrl` take a URL column as an IRI (`rml:reference` with `rr:termType rr:IRI`).
+  fossil at the pinned commit types the column as a string, which a field its shape declares
+  `IRI` refuses (`type/property-mismatch`), and an interpolation would percent-encode the URL; so
+  `gtfs.fossil` does not write them and the processors run the mapping without them
+  (`fragment.py --without-reference-iris`). IRIs minted from a template (`routeType`,
+  `locationType`, `wheelchairAccessible`) stay on both sides.
+
+The second is on fossil's side only:
 
 - **`shapes_0` is a quadratic self-join.** It links a shape to its points by joining `SHAPES.csv`
   to itself on `shape_id`: 107 million pairs at scale 1, for 58,540 distinct triples. The
   processors run it as published. `gtfs.fossil` reads each point once, which defines the same
-  triples; written as the join, fossil refuses the run at its 2 GiB pool (`run/over-budget`). The
-  table says which side did which.
+  triples. Written as the join, fossil's executor refused the run at its 2 GiB pool before
+  fossil-lang PR 71 removed it; the query now runs on DuckDB, so whether the join is kept is the
+  first thing to measure again. The table says which side did which.
 
 ## Metrics and protocol
 
 - **Time.** Wall time of the whole process, so JVM and Python start-up are in it, plus CPU time
-  (user + system) over every process of the run.
+  (user + system) over every process of the run. fossil's wall time includes its compile, which
+  describes every source on DuckDB before the run reads it.
 - **Memory.** The peak resident set of the process tree, sampled every 20 ms, and the exact peak of
   the largest single process (`wait4`). The two differ for Morph-KGC, which forks workers. The JVM
-  gets `-Xmx8g`. fossil holds itself to the 2 GiB pool of fossil-lang's `crates/fossil-df/src/memory.rs` and
-  refuses past it as `run/over-budget`; a refusal is a result and is reported as one.
-- **Output.** The processors write N-Triples. fossil writes Apache GraphAr today, so its column is
-  the graph a consumer receives from it, not a second encoding of the same file.
+  gets `-Xmx8g`. fossil's is DuckDB's, at its defaults (80% of the machine's memory, spilling to
+  disk past it).
+- **Output.** Every engine writes N-Triples, fossil included: its column is the rows of its query,
+  one triple a line, in the order the query gives them (by subject).
 - **Repetitions.** `--repeat` runs per point (3 by default); the summary takes the median. A failure
   or a timeout (`--timeout`, 30 minutes by default) is recorded once, and that engine is not run
   again at that size.
-- **Equivalence.** Checked up to `--verify-max` rows. fossil's graph is read back as RDF through the
-  `mapping.ttl` it wrote (`rml::sql` on DuckDB, Statement R as fossil-lang's `crates/fossil-df/tests/mapping.rs`
-  holds it), then compared with each processor's N-Triples as sets.
+- **Equivalence.** Checked up to `--verify-max` rows: fossil's N-Triples, ⟦P⟧ itself, against each
+  processor's, as sets of RDF terms and as sets of values.
 - **Environment.** `env.json` names the machine and every version.
 
 ## What it cannot say
@@ -107,30 +117,15 @@ One departure, on fossil's side only:
 - **Join work is not symmetric.** fossil resolves an edge against the target's vertices, while the
   synthetic RML mappings use a plain template where that defines the same triples. The joins the
   benchmark asks of both sides are `shop` and GTFS's referencing object maps.
-- **The output column compares formats, not efficiency.** It compares Parquet with N-Triples until
-  fossil writes N-Triples itself.
-- **Not tested yet:** `fossil-node`, which needs the wasm build, and runs larger than RAM. The
-  driver only covers a host whose sources are served from memory, and the executor has nowhere to
-  spill.
-
-## Changes coming from fossil's design
-
-The engine design closed on 20 October 2026 (`arquitectura/separar-motor.md` in the project files)
-changes three things here:
-
-- **The N-Triples sink (S1).** fossil is measured through it, the output column compares like with
-  like, and equivalence is checked on fossil's own triples (⟦P⟧) instead of being read back from
-  `mapping.ttl`.
-- **`mapping.ttl` moves to `graphar-rdf` (G1).** `readback.py` then becomes the cross-check
-  `graphar-rdf`(GraphAr(P)) = ⟦P⟧, which is the second paper's claim.
-- **IRI-safe templates and source-scale decimals (S5).** Before them, fossil writes
-  `…/user/user6@shop.example` where RMLMapper and Morph-KGC write `…/user6%40shop.example`, and
-  `"102.7"` where all three keep `"102.70"`. SDM-RDFizer does not percent-encode either, so the
-  processors also disagree among themselves; the per-engine equivalence table shows it.
+- **fossil's time is DuckDB's.** fossil plans nothing at run time; what the `fossil` row measures
+  is its compile plus DuckDB running the query fossil wrote. A second host (DuckDB-WASM in a
+  browser) is not measured here.
 
 ## Divergences the first runs found
 
-At 1,000 rows and at GTFS scale 1 (one repetition each), every engine writes the same number of
+These are the runs of October 2026, with fossil's own executor, before fossil-lang PR 71 removed
+it; the rows above that say "fossil, through …" are what fossil changed after them. At 1,000 rows
+and at GTFS scale 1 (one repetition each), every engine writes the same number of
 triples (388,558 and 395,953 in two generations at GTFS scale 1), every one of them the same value, and these are the differences
 in spelling between them:
 
@@ -148,10 +143,32 @@ text, as `DuckDB` does. And a program could not build an IRI outside `@subject`,
 predicates minted from a code column (`…/RouteType/{route_type}`) were cut from both sides; a
 string in a slot the shape declares `IRI` now denotes that IRI.
 
-Once the engine has spill (M2), a run larger than RAM is a `hello` or GTFS size past the machine's
-memory, with `--timeout` raised to match. Comparing runs with and without the elimination of
-blocking operators (§4.2) is a second `fossil` row with that analysis switched off, once there is a
-switch.
+
+## Defects: when is a mistake in a mapping reported?
+
+`defects/` asks the other question of the fossil paper (RQ1): not how fast, but when a defect is
+reported. `base.fossil` and `base.rml.ttl` map GTFS-Madrid-Bench's agencies and routes (the kept
+scale-1 generation) to `defects.shex`, where an agency's name and a route's agency are required.
+Each case of `defects.py` changes one line of both, the same way:
+
+| case | the defect |
+|---|---|
+| `unknown-column` | a column that does not exist (`agency_nam`) |
+| `wrong-datatype` | a number (the route type) where the shape wants a string |
+| `missing-required` | an agency's name, which the shape requires, is not written |
+| `edge-wrong-type` | a route's agency points at routes |
+| `two-templates` | a second mapping mints agencies under another IRI |
+| `join-one-side` | a join condition that names one side only |
+
+Every engine runs every case, and its run is classed `compile` (fossil refused the program before
+reading data), `run` (the engine exited with an error), `validation` (it exited cleanly, and only
+validating its output against `defects.shex` with rudof finds the defect) or `silent` (its output
+conforms, so nothing finds it). The base case must be clean on every engine, or nothing is written.
+The defects are ours, one per class: they say when a class is reported, not how often it occurs.
+
+```sh
+mapping/.tools/venv/bin/python mapping/defects/defects.py --tools mapping/.tools   # results/defects.json
+```
 
 ## Running it
 
@@ -163,7 +180,9 @@ bash mapping/setup.sh                                  # the processors, into ma
 python3 mapping/run.py --tools mapping/.tools
 python3 mapping/run.py --tools mapping/.tools --workloads gtfs --sizes 1,5,10
 python3 mapping/summarise.py mapping/results > mapping/results/summary.md
+python3 mapping/record.py mapping/results > results/mapping.json     # the repository's results shape
 ```
 
-To measure another fossil, change the `rev` in `driver/Cargo.toml` (the same on all three
-crates) and copy `docs/programs/{hello,reviews,shop,relationship}` from that commit.
+To measure another fossil, change the `rev` in `driver/Cargo.toml` (the same on every crate) and
+copy `docs/programs/{hello,reviews,shop,relationship}` from that commit. The driver builds with
+fossil-lang's toolchain, which `driver/rust-toolchain.toml` pins apart from the repository's.

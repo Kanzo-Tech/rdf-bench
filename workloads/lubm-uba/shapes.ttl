@@ -1,0 +1,139 @@
+# The SHACL shapes of lubm-uba: one closed shape per class UBA generates a node as, and every
+# subject of the materialised graph conforms to exactly one (`shape-map.txt` says which), as
+# graphar-rdf requires.
+#
+# - rdf:type is a set of IRIs: after materialisation a node has its generated class and every
+#   class the ontology entails for it. `sh:hasValue` asks for the generated class, and `sh:in`
+#   bounds the set to what the rules can entail for it, which is what tells two shapes apart
+#   (a GraduateCourse is also a Course, and fails shape:Course's `sh:in`). No shape fixes a class
+#   with `sh:maxCount 1` on rdf:type: no node has one type.
+# - A property whose objects are all nodes of one shape is a reference (`sh:node`), an edge type.
+#   One whose objects are nodes of several shapes is a column of IRIs (`sh:nodeKind sh:IRI`):
+#   ub:teacherOf (Course, GraduateCourse), ub:advisor (the three professor shapes),
+#   ub:publicationAuthor (the four faculty shapes and GraduateStudent), ub:member (the faculty and
+#   student shapes), ub:hasAlumnus (the faculty shapes and GraduateStudent), and a research
+#   group's ub:subOrganizationOf, which after its transitive closure names its Department and
+#   its University.
+# - UBA writes every literal untyped, so every literal column is xsd:string.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ub: <http://swat.cse.lehigh.edu/onto/univ-bench.owl#> .
+@prefix shape: <http://lubm-uba.example.org/shape/> .
+
+shape:AssistantProfessor a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:AssistantProfessor ; sh:in ( ub:AssistantProfessor ub:Professor ub:Faculty ub:Employee ub:Person ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:researchInterest ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teacherOf ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path ub:undergraduateDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:mastersDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:doctoralDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:degreeFrom ; sh:node shape:University ] ;
+  sh:property [ sh:path ub:worksFor ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] .
+
+shape:AssociateProfessor a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:AssociateProfessor ; sh:in ( ub:AssociateProfessor ub:Professor ub:Faculty ub:Employee ub:Person ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:researchInterest ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teacherOf ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path ub:undergraduateDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:mastersDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:doctoralDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:degreeFrom ; sh:node shape:University ] ;
+  sh:property [ sh:path ub:worksFor ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] .
+
+shape:Course a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:Course ; sh:in ( ub:Course ub:Work ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+shape:Department a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:Department ; sh:in ( ub:Department ub:Organization ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:subOrganizationOf ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:member ; sh:nodeKind sh:IRI ] .
+
+shape:FullProfessor a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:FullProfessor ; sh:in ( ub:FullProfessor ub:Professor ub:Faculty ub:Employee ub:Person ub:Chair ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:researchInterest ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teacherOf ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path ub:undergraduateDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:mastersDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:doctoralDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:degreeFrom ; sh:node shape:University ] ;
+  sh:property [ sh:path ub:worksFor ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:headOf ; sh:node shape:Department ; sh:maxCount 1 ] .
+
+shape:GraduateCourse a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:GraduateCourse ; sh:in ( ub:GraduateCourse ub:Course ub:Work ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+shape:GraduateStudent a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:GraduateStudent ; sh:in ( ub:GraduateStudent ub:Student ub:Person ub:TeachingAssistant ub:ResearchAssistant ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:advisor ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:takesCourse ; sh:node shape:GraduateCourse ] ;
+  sh:property [ sh:path ub:undergraduateDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:degreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teachingAssistantOf ; sh:node shape:Course ; sh:maxCount 1 ] .
+
+shape:Lecturer a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:Lecturer ; sh:in ( ub:Lecturer ub:Faculty ub:Employee ub:Person ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:teacherOf ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path ub:undergraduateDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:mastersDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:doctoralDegreeFrom ; sh:node shape:University ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:degreeFrom ; sh:node shape:University ] ;
+  sh:property [ sh:path ub:worksFor ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] .
+
+shape:Publication a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:Publication ; sh:in ( ub:Publication ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:publicationAuthor ; sh:nodeKind sh:IRI ] .
+
+shape:ResearchGroup a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:ResearchGroup ; sh:in ( ub:ResearchGroup ub:Organization ) ] ;
+  sh:property [ sh:path ub:subOrganizationOf ; sh:nodeKind sh:IRI ] .
+
+shape:UndergraduateStudent a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:UndergraduateStudent ; sh:in ( ub:UndergraduateStudent ub:Student ub:Person ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:emailAddress ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:telephone ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:memberOf ; sh:node shape:Department ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:advisor ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:takesCourse ; sh:node shape:Course ] .
+
+shape:University a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path rdf:type ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:hasValue ub:University ; sh:in ( ub:University ub:Organization ) ] ;
+  sh:property [ sh:path ub:name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+  sh:property [ sh:path ub:hasAlumnus ; sh:nodeKind sh:IRI ] .

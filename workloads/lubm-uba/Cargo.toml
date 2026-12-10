@@ -1,0 +1,16 @@
+[package]
+name = "lubm-uba"
+version = "0.0.0"
+description = "LUBM as its own generator makes it (UBA 1.7, ported), with the entailments of its 14 queries materialised, its SHACL shapes and shape map, and the 14 queries with LUBM's reference answers."
+publish = false
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+# Its own workspace: every suite pins its own versions, and none unifies another's.
+[workspace]
+
+[dependencies]
+oxrdf = "0.3"
+oxttl = "0.2"
+serde_json = "1"

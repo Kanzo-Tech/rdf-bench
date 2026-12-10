@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lubm:
     runs-on: ubuntu-latest
@@ -17,6 +20,19 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       # The CSV tables hold every triple the N-Triples does.
       - run: cargo run --release --locked -- 1 "$RUNNER_TEMP/lubm"
+
+  lubm-uba:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workloads/lubm-uba
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --release --locked
+      # LUBM(1,0): every one of the 14 queries must give the answer LUBM publishes.
+      - run: cargo run --release --locked -- 1 "$RUNNER_TEMP/lubm-uba" --answers
 
   formats:
     runs-on: ubuntu-latest
@@ -37,6 +53,20 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       # One small run: every layout's count of every access must agree, or it fails.
       - run: cargo run --release --locked -- --scales 1 --runs 1 --out "$RUNNER_TEMP/formats.json"
+      - run: cargo run --release --locked -- --workload lubm-uba --scales 1 --runs 1 --out "$RUNNER_TEMP/formats-uba.json"
+
+  gar-writer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tpf/gar-writer
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # lubm-uba's scale 1, written as GAR under its shape map: graphar-rdf must not refuse it.
+      - run: cargo run --release --locked --manifest-path ../../workloads/lubm-uba/Cargo.toml -- 1 "$RUNNER_TEMP/uba"
+      - run: cargo run --release --locked -- "$RUNNER_TEMP/uba"
 
   scaling:
     runs-on: ubuntu-latest

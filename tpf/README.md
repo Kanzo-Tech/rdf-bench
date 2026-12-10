@@ -14,8 +14,16 @@ cd client && node src/bench.mjs --scales 1,10,60 --runs 3 --runs-latency 1 --lat
 ```
 
 It needs Node 22, Python 3.11+, Java 21 and Cargo (for [`workloads/lubm`](../workloads/lubm), which
-it runs to make each scale's N-Triples). Each scale's files are made once and kept under `--work`
-(`/tmp/rdf-bench-tpf` by default).
+it runs to make each scale's N-Triples).
+
+`--workload lubm-uba` runs it on LUBM itself, [`workloads/lubm-uba`](../workloads/lubm-uba): UBA's
+data with the entailments materialised, and LUBM's 14 queries ([below](#lubm-uba)):
+
+```sh
+cd client && node src/bench.mjs --workload lubm-uba --scales 1,8 --runs 3 --runs-latency 1 --latencies 0,20 --clients 1,2,4,8 \
+  --out ../../results/tpf-lubm-uba.json
+``` Each scale's files are made once and kept under `--work`
+(`/tmp/rdf-bench-tpf` by default), in `<workload>-<scale>/`.
 
 ## The two sides
 
@@ -101,3 +109,22 @@ A query that runs past `--timeout` (900 s) is recorded with its error and no fig
   Comunica client processes of 1.6 and 3.0 GB resident (`lubm_q2` joins 72,000 students in the
   client), and with 8 the server also reset connections (the proxy's 502s). The bench reports such
   a client only as having answered no result.
+
+## lubm-uba
+
+With `--workload lubm-uba` the queries are [`workloads/lubm-uba/queries.json`](../workloads/lubm-uba/queries.json),
+the file the workload's generator checks against LUBM's published answers: the six accesses
+re-expressed over UBA's data (the date range becomes `literal_range`, a `FILTER` on the lexical form
+of `ub:name`, as `xsd:string` for Comunica), and **LUBM's 14 queries**, `lubm_q1` to `lubm_q14`, as
+their basic graph patterns with the original constants (`University0`, `Department0`, …). The
+entailments are in the data, so both clients run them as plain BGPs, with no reasoning: Comunica
+over TPF, and GAR as the join of its patterns' queries. Both must count the same rows, and at one
+university those are LUBM's answers (4, 0, 6, 34, 719, 7790, 67, 7790, 208, 4, 224, 15, 1, 5916).
+
+Its GAR is written by [`gar-writer/`](gar-writer) rather than by `@kanzo-tech/graphar/write`: the
+package's writer types each subject by the one class its shape fixes, and lubm-uba's shapes fix
+none (after materialisation `rdf:type` is a set, and a `GraduateCourse` is also a `Course`).
+`gar-writer` is the same graphar-rdf, at the rev the package is built from (v0.1.0-alpha.2,
+`a78f514`), taking each subject's shape from the generator's `shape-map.txt`, with the package's
+Snappy and chunks of 2^16 rows; the client reads it with the package as it reads `lubm`'s. Its
+build is Cargo's (`cargo run --release` in `gar-writer/`, which the bench runs).

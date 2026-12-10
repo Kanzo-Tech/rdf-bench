@@ -12,6 +12,7 @@ license = "Apache-2.0"
 
 [dependencies]
 lubm = { path = "../workloads/lubm" }
+lubm-uba = { path = "../workloads/lubm-uba" }
 graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
 graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
 graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }

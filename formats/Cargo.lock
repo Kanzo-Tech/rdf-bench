@@ -2038,6 +2038,7 @@ dependencies = [
  "graphar-rdf",
  "hdt",
  "lubm",
+ "lubm-uba",
  "object_store 0.13.2",
  "object_store 0.14.2",
  "oxrdf",
@@ -2980,6 +2981,15 @@ dependencies = [
  "graphar-rdf",
  "oxrdf",
  "oxttl",
+]
+
+[[package]]
+name = "lubm-uba"
+version = "0.0.0"
+dependencies = [
+ "oxrdf",
+ "oxttl",
+ "serde_json",
 ]
 
 [[package]]

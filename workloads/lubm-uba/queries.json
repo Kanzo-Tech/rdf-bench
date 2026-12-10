@@ -1,0 +1,221 @@
+{
+  "about": "The workload of lubm-uba, one definition every suite reads: the six accesses of formats/ re-expressed over UBA's data, and LUBM's 14 queries as their basic graph patterns, in univ-bench's vocabulary with the IRIs UBA gives University0 and its Department0. `lubm_answer_1` is the answer LUBM publishes for one university (LUBM(1,0)). Terms: `?x` a variable, a string an IRI (a prefix of `prefixes` expanded), `{value, datatype}` a literal (no datatype: a simple literal).",
+  "prefixes": {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "ub": "http://swat.cse.lehigh.edu/onto/univ-bench.owl#"
+  },
+  "queries": [
+    {
+      "name": "subject",
+      "kind": "access",
+      "comment": "every triple of one professor",
+      "patterns": [
+        ["http://www.Department0.University0.edu/AssociateProfessor0", "?p", "?o"]
+      ]
+    },
+    {
+      "name": "predicate",
+      "kind": "access",
+      "comment": "every ub:takesCourse triple",
+      "patterns": [
+        ["?s", "ub:takesCourse", "?o"]
+      ]
+    },
+    {
+      "name": "predicate_object",
+      "kind": "access",
+      "comment": "the courses named Course5 (one per department)",
+      "patterns": [
+        ["?s", "ub:name", { "value": "Course5" }]
+      ]
+    },
+    {
+      "name": "literal_range",
+      "kind": "access",
+      "comment": "names between two strings: UBA writes no typed literal, so the range is on the lexical form of ub:name",
+      "patterns": [
+        ["?s", "ub:name", "?n"]
+      ],
+      "filters": [
+        {
+          "variable": "?n",
+          "low": "GraduateStudent10",
+          "high": "GraduateStudent19",
+          "datatype": "string"
+        }
+      ]
+    },
+    {
+      "name": "out_neighbourhood",
+      "kind": "access",
+      "comment": "the courses one undergraduate takes",
+      "patterns": [
+        ["http://www.Department0.University0.edu/UndergraduateStudent7", "ub:takesCourse", "?o"]
+      ]
+    },
+    {
+      "name": "in_neighbourhood",
+      "kind": "access",
+      "comment": "the students who take one course",
+      "patterns": [
+        ["?s", "ub:takesCourse", "http://www.Department0.University0.edu/Course5"]
+      ]
+    },
+    {
+      "name": "lubm_q1",
+      "kind": "bgp",
+      "lubm_answer_1": 4,
+      "comment": "graduate students who take one course",
+      "patterns": [
+        ["?X", "rdf:type", "ub:GraduateStudent"],
+        ["?X", "ub:takesCourse", "http://www.Department0.University0.edu/GraduateCourse0"]
+      ]
+    },
+    {
+      "name": "lubm_q2",
+      "kind": "bgp",
+      "lubm_answer_1": 0,
+      "comment": "the triangle of a graduate student, their department and the university of both",
+      "patterns": [
+        ["?X", "rdf:type", "ub:GraduateStudent"],
+        ["?Y", "rdf:type", "ub:University"],
+        ["?Z", "rdf:type", "ub:Department"],
+        ["?X", "ub:memberOf", "?Z"],
+        ["?Z", "ub:subOrganizationOf", "?Y"],
+        ["?X", "ub:undergraduateDegreeFrom", "?Y"]
+      ]
+    },
+    {
+      "name": "lubm_q3",
+      "kind": "bgp",
+      "lubm_answer_1": 6,
+      "comment": "the publications of one assistant professor",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Publication"],
+        ["?X", "ub:publicationAuthor", "http://www.Department0.University0.edu/AssistantProfessor0"]
+      ]
+    },
+    {
+      "name": "lubm_q4",
+      "kind": "bgp",
+      "lubm_answer_1": 34,
+      "comment": "the professors of one department, with three properties (Professor's subclasses)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Professor"],
+        ["?X", "ub:worksFor", "http://www.Department0.University0.edu"],
+        ["?X", "ub:name", "?Y1"],
+        ["?X", "ub:emailAddress", "?Y2"],
+        ["?X", "ub:telephone", "?Y3"]
+      ]
+    },
+    {
+      "name": "lubm_q5",
+      "kind": "bgp",
+      "lubm_answer_1": 719,
+      "comment": "the members of one department (Person's subclasses; worksFor and headOf under memberOf)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Person"],
+        ["?X", "ub:memberOf", "http://www.Department0.University0.edu"]
+      ]
+    },
+    {
+      "name": "lubm_q6",
+      "kind": "bgp",
+      "lubm_answer_1": 7790,
+      "comment": "every student (Student defined by takesCourse some Course)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Student"]
+      ]
+    },
+    {
+      "name": "lubm_q7",
+      "kind": "bgp",
+      "lubm_answer_1": 67,
+      "comment": "the students of one associate professor's courses",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Student"],
+        ["?Y", "rdf:type", "ub:Course"],
+        ["?X", "ub:takesCourse", "?Y"],
+        ["http://www.Department0.University0.edu/AssociateProfessor0", "ub:teacherOf", "?Y"]
+      ]
+    },
+    {
+      "name": "lubm_q8",
+      "kind": "bgp",
+      "lubm_answer_1": 7790,
+      "comment": "the students of one university, with their email addresses",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Student"],
+        ["?Y", "rdf:type", "ub:Department"],
+        ["?X", "ub:memberOf", "?Y"],
+        ["?Y", "ub:subOrganizationOf", "http://www.University0.edu"],
+        ["?X", "ub:emailAddress", "?Z"]
+      ]
+    },
+    {
+      "name": "lubm_q9",
+      "kind": "bgp",
+      "lubm_answer_1": 208,
+      "comment": "the triangle of a student, their advisor and a course the advisor teaches and the student takes",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Student"],
+        ["?Y", "rdf:type", "ub:Faculty"],
+        ["?Z", "rdf:type", "ub:Course"],
+        ["?X", "ub:advisor", "?Y"],
+        ["?Y", "ub:teacherOf", "?Z"],
+        ["?X", "ub:takesCourse", "?Z"]
+      ]
+    },
+    {
+      "name": "lubm_q10",
+      "kind": "bgp",
+      "lubm_answer_1": 4,
+      "comment": "the students who take one graduate course (Student defined)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Student"],
+        ["?X", "ub:takesCourse", "http://www.Department0.University0.edu/GraduateCourse0"]
+      ]
+    },
+    {
+      "name": "lubm_q11",
+      "kind": "bgp",
+      "lubm_answer_1": 224,
+      "comment": "the research groups of one university (subOrganizationOf transitive)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:ResearchGroup"],
+        ["?X", "ub:subOrganizationOf", "http://www.University0.edu"]
+      ]
+    },
+    {
+      "name": "lubm_q12",
+      "kind": "bgp",
+      "lubm_answer_1": 15,
+      "comment": "the chairs of one university's departments (Chair defined by headOf some Department)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Chair"],
+        ["?Y", "rdf:type", "ub:Department"],
+        ["?X", "ub:worksFor", "?Y"],
+        ["?Y", "ub:subOrganizationOf", "http://www.University0.edu"]
+      ]
+    },
+    {
+      "name": "lubm_q13",
+      "kind": "bgp",
+      "lubm_answer_1": 1,
+      "comment": "the alumni of one university (hasAlumnus the inverse of degreeFrom, over its subproperties)",
+      "patterns": [
+        ["?X", "rdf:type", "ub:Person"],
+        ["http://www.University0.edu", "ub:hasAlumnus", "?X"]
+      ]
+    },
+    {
+      "name": "lubm_q14",
+      "kind": "bgp",
+      "lubm_answer_1": 5916,
+      "comment": "every undergraduate student",
+      "patterns": [
+        ["?X", "rdf:type", "ub:UndergraduateStudent"]
+      ]
+    }
+  ]
+}
