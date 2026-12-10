@@ -324,9 +324,15 @@ async function sessions(servers, a) {
 
 /** The resident memory of every process under `root`, in bytes (`VmRSS` of `/proc/<pid>/status`); null off Linux. */
 function rssBytes(root) {
+  let pids;
+  try {
+    pids = tree(root);
+  } catch {
+    return null;
+  }
   let kb = 0;
   let any = false;
-  for (const p of tree(root)) {
+  for (const p of pids) {
     try {
       const m = /^VmRSS:\s+(\d+) kB/m.exec(readFileSync(`/proc/${p}/status`, 'utf8'));
       if (m) {
