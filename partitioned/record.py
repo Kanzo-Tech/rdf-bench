@@ -8,8 +8,11 @@ def sh(*a):
     return subprocess.run(a, capture_output=True, text=True, cwd=os.path.dirname(__file__) or ".").stdout.strip()
 
 runs = [json.loads(l) for f in sys.argv[1:] for l in open(f) if l.startswith("{")]
-cpu = next(l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name"))
-mem = int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemTotal"))) / 2**20
+if os.path.exists("/proc/meminfo"):
+    cpu = next(l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name"))
+    mem = int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemTotal"))) / 2**20
+else:  # macOS
+    cpu, mem = sh("sysctl", "-n", "machdep.cpu.brand_string"), int(sh("sysctl", "-n", "hw.memsize")) / 2**30
 # A run is of the graphar the lock names unless its line says otherwise (`"graphar": <rev>`),
 # which is how runs of an earlier pin stay in the same file.
 lock = open(os.path.join(os.path.dirname(__file__), "Cargo.lock")).read()
@@ -33,7 +36,7 @@ json.dump({
     "commit": sh("git", "rev-parse", "HEAD"),
     "dirty": bool(sh("git", "status", "--porcelain", ".")),
     "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "host": {"cpu": cpu, "cores": os.cpu_count(), "memory_gib": round(mem, 1), "os": f"Linux {platform.release()}"},
+    "host": {"cpu": cpu, "cores": os.cpu_count(), "memory_gib": round(mem, 1), "os": f"{platform.system()} {platform.release()}"},
     "runs": 1,
     "timing": "one run per row; wall time of the coordinator from its first stage to the commit, and of each stage",
     "versions": {"chromium": os.environ.get("CHROMIUM", ""),

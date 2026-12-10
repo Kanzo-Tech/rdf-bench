@@ -105,13 +105,16 @@ fn host() -> Value {
     let cpu = cpuinfo
         .lines()
         .find_map(|l| l.strip_prefix("model name"))
-        .map(|l| l.trim_start_matches([' ', '\t', ':']).to_owned());
+        .map(|l| l.trim_start_matches([' ', '\t', ':']).to_owned())
+        .or_else(|| Some(command("sysctl", &["-n", "machdep.cpu.brand_string"])).filter(|s| !s.is_empty()));
     let memory = std::fs::read_to_string("/proc/meminfo")
         .unwrap_or_default()
         .lines()
         .find_map(|l| l.strip_prefix("MemTotal:"))
         .and_then(|l| l.trim().trim_end_matches(" kB").parse::<f64>().ok())
-        .map(|kb| (kb / 1024.0 / 1024.0 * 10.0).round() / 10.0);
+        .map(|kb| kb * 1024.0)
+        .or_else(|| command("sysctl", &["-n", "hw.memsize"]).parse::<f64>().ok())
+        .map(|b| (b / 1024.0 / 1024.0 / 1024.0 * 10.0).round() / 10.0);
     json!({
         "cpu": cpu,
         "cores": std::thread::available_parallelism().map(|n| n.get()).ok(),
