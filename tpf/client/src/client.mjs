@@ -3,13 +3,14 @@
 // once as one session — GAR attaches the graph once, Comunica keeps one engine — and prints what it
 // counted and how long it took, as one line of JSON.
 //
-//   node src/client.mjs tpf|gar <base-url>
+//   node src/client.mjs tpf|gar <base-url> [workload]
 import { createInterface } from 'node:readline';
 import { Engine, open, sql } from './gar.mjs';
 import { QueryEngine, count, sparql } from './tpf.mjs';
-import { queries } from './workload.mjs';
+import { queries as workloadQueries } from './workload.mjs';
 
-const [approach, base] = process.argv.slice(2);
+const [approach, base, workload = 'lubm'] = process.argv.slice(2);
+const queries = workloadQueries(workload);
 const engine = approach === 'tpf' ? new QueryEngine() : new Engine();
 if (approach === 'gar') await engine.version();
 console.log('ready');

@@ -1,7 +1,7 @@
 // The tpf suite: one graph served two ways on this host, and read by two clients through one
 // counting proxy (./proxy.mjs), into `results/tpf.json`:
 //
-//   node src/bench.mjs [--scales 1,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
+//   node src/bench.mjs [--workload lubm|lubm-uba] [--scales 1,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
 //                      [--timeout 900] [--work DIR] [--out ../../results/tpf.json]
 //
 // - TPF: the Linked Data Fragments server (`@ldf/server`, ../server) over the graph's HDT file,
@@ -20,7 +20,9 @@
 // whole workload at once, per approach: wall time and the server's CPU.
 //
 // Each scale's files are made once and kept under the work directory: the N-Triples and shapes by
-// `workloads/lubm`, HDT by hdt-java's rdf2hdt (../hdt), GAR by ./write-gar.mjs.
+// the workload's generator (`workloads/lubm`, or `workloads/lubm-uba` with its shape map), HDT by
+// hdt-java's rdf2hdt (../hdt), GAR by ./write-gar.mjs (`lubm`) or by ../gar-writer, graphar-rdf at
+// the package's rev typing each subject by the shape map (`lubm-uba`, whose shapes fix no class).
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
@@ -29,7 +31,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { Engine, open, sql } from './gar.mjs';
 import { QueryEngine, count, sparql } from './tpf.mjs';
-import { queries } from './workload.mjs';
+import { queries as workloadQueries } from './workload.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const TPF_SERVER = 18100;
@@ -40,6 +42,7 @@ const CONTROL = 18299;
 
 function args() {
   const a = {
+    workload: 'lubm',
     scales: [1, 60],
     runs: 3,
     runsLatency: 1,
@@ -53,7 +56,8 @@ function args() {
   for (let i = 0; i < argv.length; i += 2) {
     const [flag, value] = [argv[i], argv[i + 1]];
     const list = () => value.split(',').filter(Boolean).map(Number);
-    if (flag === '--scales') a.scales = list();
+    if (flag === '--workload') a.workload = value;
+    else if (flag === '--scales') a.scales = list();
     else if (flag === '--runs') a.runs = Number(value);
     else if (flag === '--runs-latency') a.runsLatency = Number(value);
     else if (flag === '--latencies') a.latencies = list();
@@ -86,12 +90,12 @@ const files = (path) =>
 
 // --- The files of a scale -------------------------------------------------------------------
 
-function prepare(work, scale) {
-  const dir = join(work, `lubm-${scale}`);
+function prepare(work, workload, scale) {
+  const dir = join(work, `${workload}-${scale}`);
   const made = {};
   if (!existsSync(join(dir, 'data.nt'))) {
-    log(`scale ${scale}: generating`);
-    run('cargo', ['run', '--release', '-q', '--manifest-path', here('../../../workloads/lubm/Cargo.toml'), '--', String(scale), dir]);
+    log(`scale ${scale}: generating ${workload}`);
+    run('cargo', ['run', '--release', '-q', '--manifest-path', here(`../../../workloads/${workload}/Cargo.toml`), '--', String(scale), dir]);
   }
   const hdt = join(dir, 'data.hdt');
   if (!existsSync(hdt)) {
@@ -102,7 +106,10 @@ function prepare(work, scale) {
   }
   if (!existsSync(join(dir, 'gar', 'lubm.graph.yml'))) {
     log(`scale ${scale}: GAR`);
-    const out = run('node', ['--max-old-space-size=8192', here('./write-gar.mjs'), dir]);
+    const out =
+      workload === 'lubm-uba'
+        ? run('cargo', ['run', '--release', '-q', '--manifest-path', here('../../gar-writer/Cargo.toml'), '--', dir])
+        : run('node', ['--max-old-space-size=8192', here('./write-gar.mjs'), dir]);
     made.gar_seconds = JSON.parse(out).seconds;
   }
   return { dir, made };
@@ -282,7 +289,7 @@ async function garCold(q, servers, a) {
 async function sessions(servers, a) {
   const out = { tpf: {}, gar: {} };
   const engine = new QueryEngine();
-  for (const q of queries) {
+  for (const q of QUERIES) {
     try {
       out.tpf[q.name] = await measured('tpf', servers.tpf.pid, null, () =>
         withTimeout(count(engine, servers.tpfUrl, sparql(q)), a.timeout),
@@ -299,7 +306,7 @@ async function sessions(servers, a) {
     graph = await open(g, servers.garUrl);
     return { total_ms: performance.now() - t0 };
   });
-  for (const q of queries) {
+  for (const q of QUERIES) {
     try {
       out.gar[q.name] = await measured('gar', servers.static.pid, g.pid, () =>
         withTimeout(g.count(sql(graph, q)), a.timeout, () => {
@@ -319,7 +326,7 @@ async function concurrent(approach, n, servers, a) {
   const base = approach === 'tpf' ? servers.tpfUrl : servers.garUrl;
   const children = [];
   for (let i = 0; i < n; i++) {
-    const child = spawn('node', [here('./client.mjs'), approach, base], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const child = spawn('node', [here('./client.mjs'), approach, base, a.workload], { stdio: ['pipe', 'pipe', 'inherit'] });
     const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
     children.push({ child, lines });
   }
@@ -337,7 +344,7 @@ async function concurrent(approach, n, servers, a) {
           const results = await Promise.all(children.map(async (c) => JSON.parse((await c.lines.next()).value)));
           return { total_ms: performance.now() - t0, client_ms: results.map((r) => r.ms), rows: results.map((r) => r.rows) };
         })(),
-        a.timeout * queries.length,
+        a.timeout * QUERIES.length,
         () => children.forEach((c) => c.child.kill()),
       ),
     );
@@ -350,7 +357,7 @@ async function concurrent(approach, n, servers, a) {
 // --- A scale --------------------------------------------------------------------------------
 
 async function scale(a, s) {
-  const { dir, made } = prepare(a.work, s);
+  const { dir, made } = prepare(a.work, a.workload, s);
   const triples = readFileSync(join(dir, 'data.nt'), 'utf8').split('\n').filter(Boolean).length;
   const config = join(dir, 'ldf.json');
   writeFileSync(
@@ -402,7 +409,7 @@ async function scale(a, s) {
       await control(`latency?ms=${latency}`);
       log(`scale ${s}, latency ${latency} ms`);
       const cold = {};
-      for (const q of queries) {
+      for (const q of QUERIES) {
         const tpfRuns = [];
         const garRuns = [];
         for (let r = 0; r < (latency === 0 ? a.runs : a.runsLatency); r++) {
@@ -421,7 +428,7 @@ async function scale(a, s) {
       }
       log(`scale ${s}, latency ${latency} ms: sessions`);
       const session = await sessions(servers, a);
-      for (const q of queries) {
+      for (const q of QUERIES) {
         for (const side of ['tpf', 'gar']) {
           const r = session[side][q.name];
           if (!r.error && cold[q.name].rows !== null && r.rows !== cold[q.name].rows)
@@ -439,7 +446,7 @@ async function scale(a, s) {
         const r = await concurrent(approach, n, servers, a);
         if (!r.error) {
           for (const rows of r.rows) {
-            for (const q of queries) {
+            for (const q of QUERIES) {
               const want = byLatency[a.latencies[0]].cold[q.name].rows;
               if (want !== null && rows[q.name] !== want) throw new Error(`${q.name}: a ${approach} client counted ${rows[q.name]}`);
             }
@@ -452,7 +459,7 @@ async function scale(a, s) {
       }
     }
     return {
-      workload: 'lubm',
+      workload: a.workload,
       scale: s,
       triples,
       size_bytes: {
@@ -489,7 +496,10 @@ function versions() {
       java: sh('java', ['-version']) || sh('sh', ['-c', 'java -version 2>&1 | grep version']),
       '@comunica/query-sparql': pkg('../node_modules/@comunica/query-sparql/package.json'),
       '@kanzo-tech/graphar': pkg('../node_modules/@kanzo-tech/graphar/package.json'),
-      'graphar-rdf': 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.2, a78f514)',
+      'graphar-rdf':
+        a.workload === 'lubm-uba'
+          ? 'graphar v0.1.0-alpha.2 (a78f514), the rev inside @kanzo-tech/graphar, natively in ../gar-writer with the shape map of workloads/lubm-uba'
+          : 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.2, a78f514)',
       duckdb: `${v.duckdb} (Python)`,
       fsspec: v.fsspec,
       python: sh(here('../.venv/bin/python'), ['--version']),
@@ -503,6 +513,7 @@ function host() {
 }
 
 const a = args();
+const QUERIES = workloadQueries(a.workload);
 const workloads = [];
 for (const s of a.scales) workloads.push(await scale(a, s));
 const repo = here('../../..');
@@ -512,6 +523,7 @@ const generatedBy = `node src/bench.mjs (in tpf/client/) ${process.argv
   .replace(/--(work|out) \S+ ?/g, '')}`.trim();
 const results = {
   suite: 'tpf',
+  workload: a.workload,
   generated_by: generatedBy,
   commit: sh('git', ['-C', repo, 'rev-parse', 'HEAD']),
   dirty: sh('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=no']) !== '',
@@ -526,7 +538,7 @@ const results = {
   page_size: 100,
   timeout_seconds: a.timeout,
   versions: await versions(),
-  queries: Object.fromEntries(queries.map((q) => [q.name, sparql(q)])),
+  queries: Object.fromEntries(QUERIES.map((q) => [q.name, sparql(q)])),
   workloads,
 };
 writeFileSync(a.out, `${JSON.stringify(results, null, 2)}\n`);

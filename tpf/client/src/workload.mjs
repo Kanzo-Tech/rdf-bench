@@ -1,14 +1,21 @@
-// The workload, one definition that both clients compile: the six accesses of `formats/`
-// (formats/src/queries.rs), as triple patterns, and BGPs after LUBM's queries (Guo, Pan and Heflin
-// 2005) that need no inference, adapted to `workloads/lubm`'s vocabulary. Terms: `?x` a variable,
-// a string an IRI, `{ value, datatype }` a literal.
+// The workloads, one definition each that both clients compile. Terms: `?x` a variable, a string
+// an IRI, `{ value, datatype }` a literal (no datatype: a simple literal).
+//
+// - `lubm`: the six accesses of `formats/` (formats/src/queries.rs), as triple patterns, and BGPs
+//   after LUBM's queries (Guo, Pan and Heflin 2005) that need no inference, adapted to
+//   `workloads/lubm`'s vocabulary.
+// - `lubm-uba`: `workloads/lubm-uba/queries.json`, the file its generator checks against LUBM's
+//   answers: the six accesses re-expressed over UBA's data, and LUBM's 14 queries as BGPs over the
+//   graph with their entailments materialised.
+import { readFileSync } from 'node:fs';
+
 const UB = 'http://lubm.example.org/';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 const ub = (local) => `${UB}${local}`;
 const D0 = ub('University0/Department0');
 
-export const queries = [
+const lubm = [
   // The six accesses of formats/.
   { name: 'subject', kind: 'access', patterns: [[`${D0}/Professor3`, '?p', '?o']] },
   { name: 'predicate', kind: 'access', patterns: [['?s', ub('takesCourse'), '?o']] },
@@ -97,3 +104,31 @@ export const queries = [
     ],
   },
 ];
+
+/** `workloads/lubm-uba/queries.json`, its prefixes expanded. */
+function lubmUba() {
+  const doc = JSON.parse(readFileSync(new URL('../../../workloads/lubm-uba/queries.json', import.meta.url), 'utf8'));
+  const term = (t) => {
+    if (typeof t !== 'string') return t.datatype ? { value: t.value, datatype: t.datatype } : { value: t.value };
+    if (t.startsWith('?')) return t;
+    const colon = t.indexOf(':');
+    const ns = colon > 0 ? doc.prefixes[t.slice(0, colon)] : undefined;
+    return ns ? `${ns}${t.slice(colon + 1)}` : t;
+  };
+  return doc.queries.map(({ name, kind, patterns, filters }) => ({
+    name,
+    kind,
+    patterns: patterns.map((p) => p.map(term)),
+    ...(filters ? { filters } : {}),
+  }));
+}
+
+/** The names of the workloads. */
+export const WORKLOADS = ['lubm', 'lubm-uba'];
+
+/** The queries of workload `name`. */
+export function queries(name) {
+  if (name === 'lubm') return lubm;
+  if (name === 'lubm-uba') return lubmUba();
+  throw new Error(`no workload ${name}: one of ${WORKLOADS.join(', ')}`);
+}
