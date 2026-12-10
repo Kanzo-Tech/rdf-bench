@@ -1,23 +1,31 @@
 {
   "suite": "formats",
-  "generated_by": "cargo run --release (in formats/)",
-  "commit": "f874a9dad301a85e06068567fd82a3375b3044e5",
+  "generated_by": "cargo run --release (in formats/) --scales 1,10,60 --runs 5 --validate-scales 1,10,60",
+  "commit": "125fd04c0b5d2179f4dfb257d6faba2cfc5f8f86",
   "dirty": false,
-  "date": "2026-10-20T17:57:39Z",
+  "date": "2026-10-29T13:27:35Z",
   "host": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "memory_gib": 15.7,
-    "os": "Linux 6.18.44-fc-v139"
+    "os": "Linux 6.18.44-fc-v185"
   },
   "runs": 5,
   "gar_chunk_size": 65536,
+  "gar_validate_scales": [
+    1,
+    10,
+    60
+  ],
+  "gar_validate_omitted": [],
   "timing": "median of `runs` runs after one unmeasured run; local files",
   "versions": {
     "duckdb": "v1.5.6",
     "hdt": "hdt 0.7 (Rust)",
-    "graphar": "Kanzo-Tech/graphar@85bbde637709b31fbd488b4bdf11ae41fd695878",
-    "parquet": "parquet 58 (Rust), zstd level 3 for GAR and SPO"
+    "graphar": "Kanzo-Tech/graphar@4c79402b509bdb353404fcef92b1efc8751b0772",
+    "parquet": "parquet 60 (Rust), zstd level 3 for GAR and SPO",
+    "datafusion": "datafusion 54 (Rust), the remote reader of GAR and SPO",
+    "jelly": "jelly-jena 4.0.1 on Jena 6.2.0 (Java 21.0.12.1, -Xmx4g), preset BIG_STRICT, a flat stream of triples"
   },
   "workloads": [
     {
@@ -87,68 +95,76 @@
         "nt_gz": 100079,
         "hdt": 178104,
         "spo": 60042,
-        "gar": 81471,
+        "gar": 88300,
         "zarr": 867542,
+        "jelly": 181005,
         "zarr_files": 7671,
-        "gar_files": 55,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 0
+        "gar_files": 56,
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.010832871,
-        "hdt": 0.045379103,
-        "spo": 0.017429536,
-        "gar": 0.058867557,
-        "gar_without_stats": 0.069917648,
-        "zarr": 9.123956755
+        "nt_gz": 0.011091137,
+        "hdt": 0.051910184,
+        "spo": 0.01391229,
+        "gar": 0.047116268,
+        "gar_validate": 1.338946296,
+        "zarr": 9.671321071,
+        "jelly": 0.018462234
       },
-      "stats_share": 0.0,
+      "validate_share": 0.9648109351803309,
       "load_seconds": {
-        "nt_parse": 0.01859673,
-        "hdt_open": 0.002793245
+        "nt_parse": 0.019311887,
+        "hdt_open": 0.003169663,
+        "jelly_decode": 0.00770398
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.001504411,
-          "gar": 0.032669735,
-          "gar_view": 0.024741256,
-          "hdt": 8.615e-6,
-          "zarr": 9.882e-6
+          "spo": 0.001506799,
+          "gar": 0.025617769,
+          "gar_view": 0.025107367,
+          "hdt": 9.695e-6,
+          "zarr": 0.000010131,
+          "jelly": 0.005634075
         },
         "predicate": {
-          "spo": 0.001615368,
-          "gar": 0.004714762,
-          "gar_view": 0.031347775,
-          "hdt": 0.002341159,
-          "zarr": 0.00009913
+          "spo": 0.00140542,
+          "gar": 0.004026219,
+          "gar_view": 0.02320072,
+          "hdt": 0.001483659,
+          "zarr": 0.000079076,
+          "jelly": 0.004648184
         },
         "predicate_object": {
-          "spo": 0.001576232,
-          "gar": 0.003901439,
-          "gar_view": 0.016403246,
-          "hdt": 4.008e-6,
-          "zarr": 0.000063204
+          "spo": 0.001889907,
+          "gar": 0.006076915,
+          "gar_view": 0.028021284,
+          "hdt": 7.608e-6,
+          "zarr": 0.000084361,
+          "jelly": 0.004585202
         },
         "date_range": {
-          "spo": 0.001816394,
-          "gar": 0.00142278,
-          "gar_view": 0.015934199,
-          "hdt": 0.001105228,
-          "zarr": 0.00008809
+          "spo": 0.002420906,
+          "gar": 0.001431826,
+          "gar_view": 0.021253309,
+          "hdt": 0.001059613,
+          "zarr": 0.000100917,
+          "jelly": 0.003166001
         },
         "out_neighbourhood": {
-          "spo": 0.001599285,
-          "gar": 0.004193155,
-          "gar_view": 0.022560323,
-          "hdt": 4.435e-6,
-          "zarr": 0.000010098
+          "spo": 0.001639325,
+          "gar": 0.003690871,
+          "gar_view": 0.018736681,
+          "hdt": 2.465e-6,
+          "zarr": 8.941e-6,
+          "jelly": 0.002945574
         },
         "in_neighbourhood": {
-          "spo": 0.002112161,
-          "gar": 0.00484624,
-          "gar_view": 0.017764988,
-          "hdt": 4.183e-6,
-          "zarr": 0.000098759
+          "spo": 0.002186103,
+          "gar": 0.003726051,
+          "gar_view": 0.030403156,
+          "hdt": 2.421e-6,
+          "zarr": 0.000089995,
+          "jelly": 0.002916752
         }
       },
       "access_rows": {
@@ -173,7 +189,7 @@
             "gets": 83,
             "heads": 58,
             "lists": 0,
-            "bytes": 73011
+            "bytes": 69870
           },
           "zarr": {
             "requests": 5,
@@ -195,6 +211,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         },
         "predicate": {
@@ -210,7 +233,7 @@
             "gets": 14,
             "heads": 6,
             "lists": 0,
-            "bytes": 30949
+            "bytes": 29358
           },
           "zarr": {
             "requests": 5,
@@ -232,6 +255,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         },
         "predicate_object": {
@@ -247,7 +277,7 @@
             "gets": 17,
             "heads": 10,
             "lists": 0,
-            "bytes": 35961
+            "bytes": 33415
           },
           "zarr": {
             "requests": 5,
@@ -269,6 +299,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         },
         "date_range": {
@@ -284,7 +321,7 @@
             "gets": 5,
             "heads": 2,
             "lists": 0,
-            "bytes": 22982
+            "bytes": 22248
           },
           "zarr": {
             "requests": 5,
@@ -306,6 +343,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         },
         "out_neighbourhood": {
@@ -321,7 +365,7 @@
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 34233
+            "bytes": 32642
           },
           "zarr": {
             "requests": 5,
@@ -343,6 +387,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         },
         "in_neighbourhood": {
@@ -358,7 +409,7 @@
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 31877
+            "bytes": 30286
           },
           "zarr": {
             "requests": 5,
@@ -380,6 +431,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 100079
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 181005
           }
         }
       }
@@ -450,69 +508,77 @@
         "nt": 24672104,
         "nt_gz": 1000637,
         "hdt": 1341500,
-        "spo": 588123,
-        "gar": 416594,
+        "spo": 589498,
+        "gar": 422749,
         "zarr": 7757080,
+        "jelly": 1794974,
         "zarr_files": 67101,
-        "gar_files": 55,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 0
+        "gar_files": 56,
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.119317805,
-        "hdt": 0.483149635,
-        "spo": 0.197758971,
-        "gar": 0.591984425,
-        "gar_without_stats": 0.569351559,
-        "zarr": 61.52510336
+        "nt_gz": 0.109972698,
+        "hdt": 0.570693814,
+        "spo": 0.221668438,
+        "gar": 0.706752683,
+        "gar_validate": 17.947189724,
+        "zarr": 56.682807478,
+        "jelly": 0.031804542
       },
-      "stats_share": 0.03823219842312579,
+      "validate_share": 0.9606204261575899,
       "load_seconds": {
-        "nt_parse": 0.197424007,
-        "hdt_open": 0.021368822
+        "nt_parse": 0.201499794,
+        "hdt_open": 0.019943383,
+        "jelly_decode": 0.01899601
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.005351668,
-          "gar": 0.029595692,
-          "gar_view": 0.027896981,
-          "hdt": 5.335e-6,
-          "zarr": 7.392e-6
+          "spo": 0.00544538,
+          "gar": 0.026458656,
+          "gar_view": 0.024443776,
+          "hdt": 8.105e-6,
+          "zarr": 6.921e-6,
+          "jelly": 0.046127706
         },
         "predicate": {
-          "spo": 0.002352243,
-          "gar": 0.004397706,
-          "gar_view": 0.019989371,
-          "hdt": 0.013624363,
-          "zarr": 0.000743414
+          "spo": 0.002574151,
+          "gar": 0.004155371,
+          "gar_view": 0.020692445,
+          "hdt": 0.014234037,
+          "zarr": 0.000747294,
+          "jelly": 0.026103542
         },
         "predicate_object": {
-          "spo": 0.006057927,
-          "gar": 0.011562169,
-          "gar_view": 0.028840898,
-          "hdt": 0.000071904,
-          "zarr": 0.000988993
+          "spo": 0.005347562,
+          "gar": 0.00478842,
+          "gar_view": 0.027033385,
+          "hdt": 0.000032241,
+          "zarr": 0.000567744,
+          "jelly": 0.019683233
         },
         "date_range": {
-          "spo": 0.008424687,
-          "gar": 0.00248692,
-          "gar_view": 0.026694527,
-          "hdt": 0.014159869,
-          "zarr": 0.000847132
+          "spo": 0.005554783,
+          "gar": 0.001486757,
+          "gar_view": 0.016023783,
+          "hdt": 0.010882599,
+          "zarr": 0.000853907,
+          "jelly": 0.015657276
         },
         "out_neighbourhood": {
-          "spo": 0.004902372,
-          "gar": 0.004255986,
-          "gar_view": 0.018201017,
-          "hdt": 4.721e-6,
-          "zarr": 7.395e-6
+          "spo": 0.005205092,
+          "gar": 0.004384175,
+          "gar_view": 0.017993143,
+          "hdt": 2.777e-6,
+          "zarr": 7.219e-6,
+          "jelly": 0.014041107
         },
         "in_neighbourhood": {
-          "spo": 0.005839991,
-          "gar": 0.003879244,
-          "gar_view": 0.018805112,
-          "hdt": 2.486e-6,
-          "zarr": 0.000769801
+          "spo": 0.005979621,
+          "gar": 0.004168675,
+          "gar_view": 0.019782913,
+          "hdt": 4.046e-6,
+          "zarr": 0.000826354,
+          "jelly": 0.014376828
         }
       },
       "access_rows": {
@@ -530,14 +596,14 @@
             "gets": 2,
             "heads": 2,
             "lists": 0,
-            "bytes": 544043
+            "bytes": 543996
           },
           "gar": {
             "requests": 146,
             "gets": 88,
             "heads": 58,
             "lists": 0,
-            "bytes": 415466
+            "bytes": 411647
           },
           "zarr": {
             "requests": 5,
@@ -559,6 +625,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         },
         "predicate": {
@@ -574,7 +647,7 @@
             "gets": 14,
             "heads": 6,
             "lists": 0,
-            "bytes": 202577
+            "bytes": 200943
           },
           "zarr": {
             "requests": 5,
@@ -596,6 +669,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         },
         "predicate_object": {
@@ -604,14 +684,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 27,
             "gets": 17,
             "heads": 10,
             "lists": 0,
-            "bytes": 178863
+            "bytes": 175989
           },
           "zarr": {
             "requests": 5,
@@ -633,6 +713,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         },
         "date_range": {
@@ -641,14 +728,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 7,
             "gets": 5,
             "heads": 2,
             "lists": 0,
-            "bytes": 163064
+            "bytes": 162292
           },
           "zarr": {
             "requests": 5,
@@ -670,6 +757,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         },
         "out_neighbourhood": {
@@ -678,14 +772,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 546758
+            "bytes": 546711
           },
           "gar": {
             "requests": 21,
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 236056
+            "bytes": 234422
           },
           "zarr": {
             "requests": 5,
@@ -707,6 +801,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         },
         "in_neighbourhood": {
@@ -715,14 +816,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 965898
+            "bytes": 966411
           },
           "gar": {
             "requests": 21,
             "gets": 15,
             "heads": 6,
             "lists": 0,
-            "bytes": 211363
+            "bytes": 209729
           },
           "zarr": {
             "requests": 5,
@@ -744,6 +845,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 1000637
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 1794974
           }
         }
       }
@@ -814,69 +922,77 @@
         "nt": 149353592,
         "nt_gz": 6004566,
         "hdt": 6712211,
-        "spo": 3815941,
-        "gar": 2284995,
+        "spo": 3816184,
+        "gar": 2099837,
         "zarr": 43489709,
+        "jelly": 10901190,
         "zarr_files": 362529,
         "gar_files": 68,
-        "gar_mapping_ttl": 9793,
-        "gar_puffin": 181086
+        "gar_mapping_ttl": 10201
       },
       "write_seconds": {
-        "nt_gz": 0.71676795,
-        "hdt": 3.1163977,
-        "spo": 1.633295073,
-        "gar": 4.581539944,
-        "gar_without_stats": 4.088139352,
-        "zarr": 287.865137573
+        "nt_gz": 0.706161945,
+        "hdt": 2.942509986,
+        "spo": 1.679584022,
+        "gar": 4.406983624,
+        "gar_validate": 129.388681252,
+        "zarr": 311.659017262,
+        "jelly": 0.146531117
       },
-      "stats_share": 0.10769317697342341,
+      "validate_share": 0.9659399602704283,
       "load_seconds": {
-        "nt_parse": 1.141845356,
-        "hdt_open": 0.125122978
+        "nt_parse": 1.212981672,
+        "hdt_open": 0.120965287,
+        "jelly_decode": 0.116763655
       },
       "access_seconds": {
         "subject": {
-          "spo": 0.049372496,
-          "gar": 0.057238326,
-          "gar_view": 0.0525251,
-          "hdt": 5.586e-6,
-          "zarr": 7.309e-6
+          "spo": 0.041123306,
+          "gar": 0.049010383,
+          "gar_view": 0.051883356,
+          "hdt": 5.769e-6,
+          "zarr": 0.000014327,
+          "jelly": 0.084799788
         },
         "predicate": {
-          "spo": 0.007260675,
-          "gar": 0.018582231,
-          "gar_view": 0.038400224,
-          "hdt": 0.105933492,
-          "zarr": 0.0045183
+          "spo": 0.00798594,
+          "gar": 0.018515593,
+          "gar_view": 0.045036576,
+          "hdt": 0.085146884,
+          "zarr": 0.005458694,
+          "jelly": 0.080638303
         },
         "predicate_object": {
-          "spo": 0.043966783,
-          "gar": 0.00568271,
-          "gar_view": 0.023500183,
-          "hdt": 0.000196111,
-          "zarr": 0.003384498
+          "spo": 0.036512699,
+          "gar": 0.005729177,
+          "gar_view": 0.025800494,
+          "hdt": 0.000190125,
+          "zarr": 0.003358031,
+          "jelly": 0.10672781
         },
         "date_range": {
-          "spo": 0.039618557,
-          "gar": 0.00198862,
-          "gar_view": 0.029887609,
-          "hdt": 0.079996717,
-          "zarr": 0.004975895
+          "spo": 0.042858004,
+          "gar": 0.00192799,
+          "gar_view": 0.024656183,
+          "hdt": 0.069403087,
+          "zarr": 0.004854874,
+          "jelly": 0.08393634
         },
         "out_neighbourhood": {
-          "spo": 0.042222422,
-          "gar": 0.008666044,
-          "gar_view": 0.03607553,
-          "hdt": 2.99e-6,
-          "zarr": 8.096e-6
+          "spo": 0.046142968,
+          "gar": 0.008876444,
+          "gar_view": 0.037934573,
+          "hdt": 3.074e-6,
+          "zarr": 0.000011043,
+          "jelly": 0.081179508
         },
         "in_neighbourhood": {
-          "spo": 0.043471792,
-          "gar": 0.006831561,
-          "gar_view": 0.025038285,
-          "hdt": 2.676e-6,
-          "zarr": 0.00443017
+          "spo": 0.043586194,
+          "gar": 0.00669477,
+          "gar_view": 0.025848995,
+          "hdt": 2.806e-6,
+          "zarr": 0.00460935,
+          "jelly": 0.084077661
         }
       },
       "access_rows": {
@@ -894,14 +1010,14 @@
             "gets": 2,
             "heads": 2,
             "lists": 0,
-            "bytes": 547307
+            "bytes": 547282
           },
           "gar": {
             "requests": 177,
             "gets": 106,
             "heads": 71,
             "lists": 0,
-            "bytes": 2446359
+            "bytes": 2433032
           },
           "zarr": {
             "requests": 5,
@@ -923,6 +1039,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         },
         "predicate": {
@@ -938,7 +1061,7 @@
             "gets": 23,
             "heads": 10,
             "lists": 0,
-            "bytes": 995384
+            "bytes": 992435
           },
           "zarr": {
             "requests": 5,
@@ -960,6 +1083,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         },
         "predicate_object": {
@@ -968,14 +1098,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 29,
             "gets": 18,
             "heads": 11,
             "lists": 0,
-            "bytes": 813353
+            "bytes": 808861
           },
           "zarr": {
             "requests": 5,
@@ -997,6 +1127,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         },
         "date_range": {
@@ -1005,14 +1142,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 11,
             "gets": 8,
             "heads": 3,
             "lists": 0,
-            "bytes": 740398
+            "bytes": 738388
           },
           "zarr": {
             "requests": 5,
@@ -1034,6 +1171,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         },
         "out_neighbourhood": {
@@ -1042,14 +1186,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 550022
+            "bytes": 549997
           },
           "gar": {
             "requests": 33,
             "gets": 23,
             "heads": 10,
             "lists": 0,
-            "bytes": 1047389
+            "bytes": 1042996
           },
           "zarr": {
             "requests": 5,
@@ -1071,6 +1215,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         },
         "in_neighbourhood": {
@@ -1079,14 +1230,14 @@
             "gets": 3,
             "heads": 2,
             "lists": 0,
-            "bytes": 2998217
+            "bytes": 2998214
           },
           "gar": {
             "requests": 34,
             "gets": 24,
             "heads": 10,
             "lists": 0,
-            "bytes": 1047310
+            "bytes": 1043920
           },
           "zarr": {
             "requests": 5,
@@ -1108,6 +1259,13 @@
             "heads": 0,
             "lists": 0,
             "bytes": 6004566
+          },
+          "jelly": {
+            "requests": 1,
+            "gets": 1,
+            "heads": 0,
+            "lists": 0,
+            "bytes": 10901190
           }
         }
       }

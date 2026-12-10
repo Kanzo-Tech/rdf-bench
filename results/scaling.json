@@ -1,0 +1,145 @@
+{
+  "commit": "1d06280cde6e6255a5b504821a81916458b2c0ba",
+  "date": "2026-11-19T12:05:56Z",
+  "dirty": false,
+  "gar_chunk_size": 65536,
+  "generated_by": "cargo run --release (in scaling/) --scales 1,10,60,240,600 --threads 1,2,4 --runs 3",
+  "host": {
+    "cores": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memory_gib": 15.7,
+    "os": "Linux 6.18.44-fc-v653"
+  },
+  "read_scale": 600,
+  "reads": {
+    "scan_group": {
+      "answer": 180,
+      "seconds_by_threads": {
+        "1": 0.015073757,
+        "2": 0.015837592,
+        "4": 0.010629899
+      }
+    },
+    "two_hop_all": {
+      "answer": 179999,
+      "seconds_by_threads": {
+        "1": 0.180265788,
+        "2": 0.09937856,
+        "4": 0.069047062
+      }
+    },
+    "two_hop_one": {
+      "answer": 6,
+      "seconds_by_threads": {
+        "1": 0.02199804,
+        "2": 0.021427402,
+        "4": 0.020639948
+      }
+    }
+  },
+  "runs": 3,
+  "suite": "scaling",
+  "timing": "median of `runs` runs; each write and baseline in a process of its own, each read query after one unmeasured run",
+  "versions": {
+    "duckdb": "v2.0.0",
+    "graphar": "Kanzo-Tech/graphar@540fe9302f05372433c4a39f5aed7d22fc0e432c",
+    "parquet": "parquet 60 (Rust), zstd level 3"
+  },
+  "workloads": [
+    {
+      "gar_bytes": 86928,
+      "generate": {
+        "peak_rss_bytes": 26206208,
+        "seconds": 0.022219512,
+        "triples": 17027
+      },
+      "hold": {
+        "peak_rss_bytes": 26054656
+      },
+      "scale": 1,
+      "triples": 17027,
+      "workload": "lubm",
+      "write": {
+        "peak_rss_bytes": 30208000,
+        "seconds": 0.059000883,
+        "triples": 17027
+      }
+    },
+    {
+      "gar_bytes": 413250,
+      "generate": {
+        "peak_rss_bytes": 28983296,
+        "seconds": 0.19784355,
+        "triples": 170442
+      },
+      "hold": {
+        "peak_rss_bytes": 80703488
+      },
+      "scale": 10,
+      "triples": 170442,
+      "workload": "lubm",
+      "write": {
+        "peak_rss_bytes": 68132864,
+        "seconds": 0.438955662,
+        "triples": 170442
+      }
+    },
+    {
+      "gar_bytes": 2072463,
+      "generate": {
+        "peak_rss_bytes": 29184000,
+        "seconds": 1.162857541,
+        "triples": 1022466
+      },
+      "hold": {
+        "peak_rss_bytes": 371245056
+      },
+      "scale": 60,
+      "triples": 1022466,
+      "workload": "lubm",
+      "write": {
+        "peak_rss_bytes": 210927616,
+        "seconds": 3.524907348,
+        "triples": 1022466
+      }
+    },
+    {
+      "gar_bytes": 7887153,
+      "generate": {
+        "peak_rss_bytes": 29376512,
+        "seconds": 4.581142824,
+        "triples": 4089391
+      },
+      "hold": {
+        "peak_rss_bytes": 1423396864
+      },
+      "scale": 240,
+      "triples": 4089391,
+      "workload": "lubm",
+      "write": {
+        "peak_rss_bytes": 360624128,
+        "seconds": 17.278658879,
+        "triples": 4089391
+      }
+    },
+    {
+      "gar_bytes": 19294296,
+      "generate": {
+        "peak_rss_bytes": 29802496,
+        "seconds": 11.129686504,
+        "triples": 10221848
+      },
+      "hold": {
+        "peak_rss_bytes": 3523821568
+      },
+      "scale": 600,
+      "triples": 10221848,
+      "workload": "lubm",
+      "write": {
+        "peak_rss_bytes": 530853888,
+        "seconds": 49.133775512,
+        "triples": 10221848
+      }
+    }
+  ]
+}

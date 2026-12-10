@@ -1,4 +1,4 @@
-//! The same triples written six ways, each timed and measured on disk.
+//! The same triples written seven ways, each timed and measured on disk.
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use arrow_array::{ArrayRef, RecordBatch, StringArray};
 use futures::executor::block_on;
-use graphar_rdf::{Options, Schema, shapes, write};
+use graphar_rdf::{Options, Schema, ShapeMap, Typing, shapes, write};
 use object_store::local::LocalFileSystem;
 use oxrdf::{NamedOrBlankNode, Term, Triple};
 use oxttl::NTriplesSerializer;
@@ -28,14 +28,19 @@ pub struct Written {
     pub gar: PathBuf,
     pub gar_info: graphar_info::GraphInfo,
     pub zarr: PathBuf,
+    pub jelly_file: PathBuf,
+    /// What the Jelly harness measured, its accesses' times and counts among it.
+    pub jelly: crate::jelly::Jelly,
     pub gar_summary: Value,
     pub sizes: Value,
     pub write_seconds: Value,
-    pub stats_share: f64,
+    /// The share of GAR's write under [`Typing::Validate`] spent typing, against
+    /// [`Typing::Assume`]; `None` where Validate was not measured.
+    pub validate_share: Option<f64>,
 }
 
 /// The rows of a GAR chunk: 2^16, so that the largest tables of the larger scales are several
-/// chunks and their Puffin files are written and counted.
+/// chunks.
 pub const CHUNK_SIZE: u64 = 1 << 16;
 
 /// Parquet's settings for GAR and SPO alike: zstd, and the writer's default row groups.
@@ -114,7 +119,7 @@ fn write_spo(path: &Path, triples: &[Triple]) {
     writer.close().expect("closed");
 }
 
-fn write_gar(dir: &Path, schema: &Schema, triples: &[Triple], stats: bool) -> graphar_rdf::Written {
+fn write_gar(dir: &Path, typing: &Typing<'_>, triples: &[Triple]) -> graphar_rdf::Written {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).expect("the GAR directory");
     let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
@@ -122,21 +127,89 @@ fn write_gar(dir: &Path, schema: &Schema, triples: &[Triple], stats: bool) -> gr
         name: "lubm".to_owned(),
         chunk_size: CHUNK_SIZE,
         props: props(),
-        stats,
     };
     block_on(write(
         &store,
         &object_store::path::Path::from(""),
-        schema,
+        typing,
         triples.to_vec(),
         &options,
     ))
     .expect("GAR written")
 }
 
-/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, GAR and Zarr under `dir`.
-pub fn write_all(dir: &Path, triples: &[Triple], runs: usize) -> Written {
-    let schema = shapes::shacl::from_turtle(lubm::SHAPES).expect("the shapes");
+/// Every file under `dir`, by its path relative to `dir`, and its bytes.
+fn contents(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).expect("a directory") {
+            let path = e.expect("an entry").path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                let bytes = std::fs::read(&path).expect("a file");
+                out.insert(
+                    path.strip_prefix(dir).expect("under dir").to_path_buf(),
+                    bytes,
+                );
+            }
+        }
+    }
+    out
+}
+
+/// Fails unless the graph written under [`Typing::Validate`] at `validated` is the one written
+/// under [`Typing::Assume`] at `assumed`, byte for byte: every table, count file, information
+/// file and mapping. Validate adds only the shapes document it validated against and names it in
+/// the graph document's `extra_info`, so those two files are set aside.
+fn same_graph(
+    (assumed, assumed_info): (&Path, &graphar_info::GraphInfo),
+    (validated, validated_info): (&Path, &graphar_info::GraphInfo),
+) {
+    let graph = PathBuf::from("lubm.graph.yml");
+    let shapes = PathBuf::from(graphar_rdf::SHACL_FILE);
+    let (mut a, mut v) = (contents(assumed), contents(validated));
+    assert!(!a.contains_key(&shapes), "Assume saves no shapes document");
+    assert_eq!(
+        v.remove(&shapes).as_deref(),
+        Some(lubm::SHAPES.as_bytes()),
+        "Validate saves the shapes as they were read"
+    );
+    let (ga, gv) = (
+        a.remove(&graph).expect("graph"),
+        v.remove(&graph).expect("graph"),
+    );
+    let keys =
+        |m: &std::collections::BTreeMap<PathBuf, Vec<u8>>| m.keys().cloned().collect::<Vec<_>>();
+    assert_eq!(
+        keys(&a),
+        keys(&v),
+        "Validate and Assume write the same files"
+    );
+    for (path, bytes) in &a {
+        assert!(
+            bytes == &v[path],
+            "{}: Validate and Assume differ",
+            path.display()
+        );
+    }
+    // The graph documents, as each write answered them, but for Validate's `shapes` entry.
+    let mut info = validated_info.clone();
+    info.extra_info
+        .retain(|(k, _)| k != graphar_rdf::SHAPES_KEY);
+    assert_eq!(&info, assumed_info, "the graph documents differ");
+    assert!(
+        ga != gv,
+        "Validate names its shapes document in the graph document"
+    );
+}
+
+/// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, GAR, Zarr and Jelly under `dir`.
+/// GAR is written twice when `validate`: under [`Typing::Assume`], the layout measured, and under
+/// [`Typing::Validate`], timed and compared with it.
+pub fn write_all(dir: &Path, triples: &[Triple], runs: usize, validate: bool) -> Written {
+    let shapes = shapes::shacl::from_turtle(lubm::SHAPES).expect("the shapes");
     let nt = dir.join("data.nt");
     let mut out =
         NTriplesSerializer::new().for_writer(BufWriter::new(File::create(&nt).expect("NT")));
@@ -168,11 +241,39 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize) -> Written {
     let (spo_seconds, ()) = timed(runs, || write_spo(&spo, triples));
 
     let gar = dir.join("gar");
-    let (gar_bare_seconds, _) = timed(runs, || write_gar(&gar, &schema, triples, false));
-    let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &schema, triples, true));
+    let by_class = ShapeMap::ByClass;
+    let assume = Typing::Assume(shapes.schema(), &by_class);
+    let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &assume, triples));
+    let gar_validate_seconds = validate.then(|| {
+        let validated = dir.join("gar-validate");
+        let (seconds, written) = timed(runs, || {
+            write_gar(&validated, &Typing::Validate(&shapes), triples)
+        });
+        same_graph((&gar, &summary.info), (&validated, &written.info));
+        assert_eq!(
+            written.triples, summary.triples,
+            "Validate and Assume write every triple"
+        );
+        std::fs::remove_dir_all(&validated).expect("removed");
+        seconds
+    });
 
     let zarr = dir.join("zarr");
     let (zarr_seconds, ()) = timed(runs, || crate::zarr::write(&zarr, triples));
+
+    let jelly_file = dir.join("data.jelly");
+    let queries = crate::queries::queries();
+    let accesses: Vec<_> = queries.iter().map(crate::queries::Query::jelly).collect();
+    let jelly = crate::jelly::run(&nt, &jelly_file, runs, &accesses);
+    assert_eq!(
+        jelly.triples as u64, summary.triples,
+        "Jelly decodes to every triple"
+    );
+    assert_eq!(
+        jelly.bytes,
+        size(&jelly_file),
+        "the harness's size is the file's"
+    );
 
     let sizes = json!({
         "nt": size(&nt),
@@ -181,10 +282,10 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize) -> Written {
         "spo": size(&spo),
         "gar": size(&gar),
         "zarr": size(&zarr),
+        "jelly": size(&jelly_file),
         "zarr_files": files(&zarr),
         "gar_files": files(&gar),
         "gar_mapping_ttl": size(&gar.join(graphar_rdf::MAPPING_FILE)),
-        "gar_puffin": summary.info.vertices.iter().map(|v| size(&gar.join(graphar_stats::puffin_path(v)))).sum::<u64>(),
     });
     Written {
         triples: summary.triples as usize,
@@ -192,22 +293,25 @@ pub fn write_all(dir: &Path, triples: &[Triple], runs: usize) -> Written {
             "vertices": summary.vertices.iter().map(|(l, n)| json!({"type": l, "rows": n})).collect::<Vec<_>>(),
             "edges": summary.edges.iter().map(|(l, n)| json!({"type": l, "edges": n})).collect::<Vec<_>>(),
         }),
-        schema,
+        schema: shapes.schema().clone(),
         nt,
         hdt,
         spo,
         gar,
         gar_info: summary.info.clone(),
         zarr,
+        jelly_file,
         sizes,
         write_seconds: json!({
             "nt_gz": gz_seconds,
             "hdt": hdt_seconds,
             "spo": spo_seconds,
             "gar": gar_seconds,
-            "gar_without_stats": gar_bare_seconds,
+            "gar_validate": gar_validate_seconds,
             "zarr": zarr_seconds,
+            "jelly": jelly.write_seconds,
         }),
-        stats_share: ((gar_seconds - gar_bare_seconds) / gar_seconds).max(0.0),
+        jelly,
+        validate_share: gar_validate_seconds.map(|v| ((v - gar_seconds) / v).max(0.0)),
     }
 }

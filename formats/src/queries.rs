@@ -23,18 +23,42 @@ pub struct Access {
 }
 
 /// One access, as each layout asks it.
-struct Query {
+pub struct Query {
     name: &'static str,
     /// On SPO's table `spo` and on GAR's view `rdf`, both `(subject, predicate, object)`.
     triples_sql: String,
     /// On GAR's own tables, where the access is better asked of them than of the view.
     gar_sql: Option<String>,
-    /// As an HDT triple pattern, and a filter on the objects it returns.
+    /// As an HDT triple pattern, and the bounds of the objects' lexical form it returns.
     hdt: (Option<String>, Option<String>, Option<String>),
-    hdt_filter: Option<fn(&str) -> bool>,
+    object_range: Option<(&'static str, &'static str)>,
 }
 
-fn queries() -> Vec<Query> {
+impl Query {
+    /// The filter [`Query::object_range`] puts on an object as HDT and Zarr give it: the lexical
+    /// form, between the quotes of a literal.
+    fn in_range(&self, object: &str) -> bool {
+        self.object_range.is_none_or(|(low, high)| {
+            let lexical = object
+                .trim_start_matches('"')
+                .split('"')
+                .next()
+                .unwrap_or("");
+            (low..=high).contains(&lexical)
+        })
+    }
+
+    /// The access as the Jelly harness asks it.
+    pub fn jelly(&self) -> crate::jelly::Access<'_> {
+        crate::jelly::Access {
+            name: self.name,
+            terms: [&self.hdt.0, &self.hdt.1, &self.hdt.2].map(|t| t.as_deref()),
+            range: self.object_range,
+        }
+    }
+}
+
+pub fn queries() -> Vec<Query> {
     let professor = format!("{UB}University0/Department0/Professor3");
     let student = format!("{UB}University0/Department0/Student7");
     let course = format!("{UB}University0/Department0/Course5");
@@ -47,14 +71,14 @@ fn queries() -> Vec<Query> {
             triples_sql: format!("SELECT count(*) FROM rdf WHERE subject = '{professor}'"),
             gar_sql: None,
             hdt: (Some(professor.clone()), None, None),
-            hdt_filter: None,
+            object_range: None,
         },
         Query {
             name: "predicate",
             triples_sql: format!("SELECT count(*) FROM rdf WHERE predicate = '{takes}'"),
             gar_sql: None,
             hdt: (None, Some(takes.clone()), None),
-            hdt_filter: None,
+            object_range: None,
         },
         Query {
             name: "predicate_object",
@@ -63,7 +87,7 @@ fn queries() -> Vec<Query> {
             ),
             gar_sql: None,
             hdt: (None, Some(name.clone()), Some("\"Course 5\"".to_owned())),
-            hdt_filter: None,
+            object_range: None,
         },
         Query {
             name: "date_range",
@@ -78,10 +102,7 @@ fn queries() -> Vec<Query> {
                     .to_owned(),
             ),
             hdt: (None, Some(enrolled.clone()), None),
-            hdt_filter: Some(|o| {
-                let lexical = o.trim_start_matches('"').split('"').next().unwrap_or("");
-                ("2015-01-01"..="2015-12-31").contains(&lexical)
-            }),
+            object_range: Some(("2015-01-01", "2015-12-31")),
         },
         Query {
             name: "out_neighbourhood",
@@ -90,7 +111,7 @@ fn queries() -> Vec<Query> {
             ),
             gar_sql: None,
             hdt: (Some(student.clone()), Some(takes.clone()), None),
-            hdt_filter: None,
+            object_range: None,
         },
         Query {
             name: "in_neighbourhood",
@@ -99,7 +120,7 @@ fn queries() -> Vec<Query> {
             ),
             gar_sql: None,
             hdt: (None, Some(takes), Some(course)),
-            hdt_filter: None,
+            object_range: None,
         },
     ]
 }
@@ -275,22 +296,35 @@ pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
         let (hdt_s, hdt_n) = timed(runs, || {
             let (s, p, o) = &q.hdt;
             h.triples_with_pattern(s.as_deref(), p.as_deref(), o.as_deref())
-                .filter(|t| q.hdt_filter.is_none_or(|f| f(t[2].as_ref())))
+                .filter(|t| q.in_range(t[2].as_ref()))
                 .count() as u64
         });
+        let in_range = |o: &str| q.in_range(o);
         let pattern = zarr::Pattern {
             terms: [&q.hdt.0, &q.hdt.1, &q.hdt.2].map(|t| t.as_deref().map(zarr_term)),
-            object_filter: q.hdt_filter.as_ref().map(|f| f as &dyn Fn(&str) -> bool),
+            object_filter: q
+                .object_range
+                .is_some()
+                .then_some(&in_range as &dyn Fn(&str) -> bool),
         };
         let (zarr_s, zarr_n) = timed(runs, || local_zarr.count(&pattern));
+        let jelly = &w.jelly.access[q.name];
+        let (jelly_s, jelly_n) = (
+            jelly["seconds"].as_f64().expect("seconds"),
+            jelly["rows"].as_u64().expect("rows"),
+        );
         assert!(
-            spo_n == gar_n && gar_n == hdt_n && view_n == gar_n && zarr_n == gar_n,
-            "{}: SPO {spo_n}, GAR {gar_n} (view {view_n}), HDT {hdt_n}, Zarr {zarr_n}",
+            spo_n == gar_n
+                && gar_n == hdt_n
+                && view_n == gar_n
+                && zarr_n == gar_n
+                && jelly_n == gar_n,
+            "{}: SPO {spo_n}, GAR {gar_n} (view {view_n}), HDT {hdt_n}, Zarr {zarr_n}, Jelly {jelly_n}",
             q.name
         );
         seconds.insert(
             q.name.to_owned(),
-            json!({"spo": spo_s, "gar": gar_s, "gar_view": view_s, "hdt": hdt_s, "zarr": zarr_s}),
+            json!({"spo": spo_s, "gar": gar_s, "gar_view": view_s, "hdt": hdt_s, "zarr": zarr_s, "jelly": jelly_s}),
         );
         rows.insert(q.name.to_owned(), json!(gar_n));
 
@@ -316,11 +350,16 @@ pub fn run_all(_dir: &Path, w: &Written, runs: usize) -> Access {
                 "zarr": zarr_cost,
                 "hdt": remote::whole(&w.hdt),
                 "nt_gz": remote::whole(&w.nt.with_extension("nt.gz")),
+                "jelly": remote::whole(&w.jelly_file),
             }),
         );
     }
     Access {
-        load_seconds: json!({"nt_parse": nt_seconds, "hdt_open": hdt_load}),
+        load_seconds: json!({
+            "nt_parse": nt_seconds,
+            "hdt_open": hdt_load,
+            "jelly_decode": w.jelly.decode_seconds,
+        }),
         seconds: Value::Object(seconds),
         rows: Value::Object(rows),
         remote: Value::Object(remote_costs),
