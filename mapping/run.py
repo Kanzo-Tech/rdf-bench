@@ -289,7 +289,7 @@ def versions(a):
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
             lines = (r.stdout + r.stderr).strip().splitlines()
-            return next((l for l in lines if "JAVA_TOOL_OPTIONS" not in l), "")
+            return next((l for l in lines if not l.startswith("Picked up ")), "")
         except OSError as e:
             return str(e)
 
