@@ -12,9 +12,9 @@ license = "Apache-2.0"
 
 [dependencies]
 lubm = { path = "../workloads/lubm" }
-# 540fe93: the writer that takes a stream grouped by subject and holds no more than a chunk of
-# each type, which is what this suite measures.
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "540fe9302f05372433c4a39f5aed7d22fc0e432c" }
+# 8b19600: graphar v0.1.0-alpha.4, the release the paper describes. Its writer takes a stream of
+# subjects and holds no more than a chunk of each type, which is what this suite measures.
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "8b196008ef640d278612aec447d9f516469e8747" }
 parquet = { version = "60", default-features = false, features = ["arrow", "zstd"] }
 object_store = { version = "0.14", default-features = false, features = ["fs"] }
 oxrdf = "0.3"

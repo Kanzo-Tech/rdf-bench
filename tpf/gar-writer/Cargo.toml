@@ -1,7 +1,7 @@
 [package]
 name = "gar-writer"
 version = "0.0.0"
-description = "Writes a scale's N-Triples as GraphAr by graphar-rdf at the rev @kanzo-tech/graphar 0.1.0-alpha.2 builds its writer from, each subject typed by a shape map: the writer of lubm-uba's GAR, whose shapes fix no class."
+description = "Writes a scale's N-Triples as GraphAr by graphar-rdf at the rev @kanzo-tech/graphar 0.1.0-alpha.4 builds its writer from, each subject typed by a shape map: the writer of lubm-uba's GAR, whose shapes fix no class."
 publish = false
 edition = "2024"
 rust-version = "1.90"
@@ -11,9 +11,10 @@ license = "Apache-2.0"
 [workspace]
 
 [dependencies]
-# a78f514: graphar v0.1.0-alpha.2, whose wasm32 build `@kanzo-tech/graphar/write` loads, so the
-# graph is the one that writer would write, and the reader the client runs reads its own version.
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "a78f514be23b90cc3b0354bfbc4cfcb20130f981" }
+# 8b19600: graphar v0.1.0-alpha.4, whose wasm32 build `@kanzo-tech/graphar/write` 0.1.0-alpha.4
+# loads, so the graph is the one that writer would write, and the reader the client runs reads its
+# own version.
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "8b196008ef640d278612aec447d9f516469e8747" }
 # Snappy, the codec the package's writer sets.
 parquet = { version = "60", default-features = false, features = ["arrow", "snap"] }
 object_store = { version = "0.14", default-features = false, features = ["fs"] }

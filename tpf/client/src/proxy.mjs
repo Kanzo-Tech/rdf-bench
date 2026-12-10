@@ -16,7 +16,12 @@ const sides = {};
 for (const route of routes) {
   const [name, ports] = route.split('=');
   const [listen, target] = ports.split(':').map(Number);
-  const side = (sides[name] = { requests: 0, retries: 0, bodyBytes: 0, closedOut: 0, closedIn: 0, live: new Set() });
+  const side = (sides[name] = { requests: 0, retries: 0, bodyBytes: 0, closedOut: 0, closedIn: 0, errors: {}, live: new Set() });
+  // A response that is not a success, counted by its status: the server's own, or the proxy's 502
+  // for a connection the server refused or reset.
+  const failed = (status) => {
+    if (status >= 400) side.errors[status] = (side.errors[status] ?? 0) + 1;
+  };
   const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
   const server = http.createServer((req, res) => {
     side.requests += 1;
@@ -24,6 +29,7 @@ for (const route of routes) {
       const up = http.request(
         { host: '127.0.0.1', port: target, method: req.method, path: req.url, headers: req.headers, agent },
         (upRes) => {
+          failed(upRes.statusCode);
           res.writeHead(upRes.statusCode, upRes.statusMessage, upRes.rawHeaders);
           upRes.on('data', (c) => (side.bodyBytes += c.length));
           upRes.pipe(res);
@@ -36,7 +42,10 @@ for (const route of routes) {
           side.retries += 1;
           forward(false);
         }
-        else if (!res.headersSent) res.writeHead(502).end(String(e));
+        else if (!res.headersSent) {
+          failed(502);
+          res.writeHead(502).end(String(e));
+        }
         else res.destroy(e);
       });
       if (req.method === 'GET' || req.method === 'HEAD') up.end();
@@ -70,7 +79,7 @@ function stats() {
       wireOut += k.bytesWritten - k.baseOut;
       wireIn += k.bytesRead - k.baseIn;
     }
-    out[name] = { requests: s.requests, retries: s.retries, bytes: wireOut, body_bytes: s.bodyBytes, request_bytes: wireIn };
+    out[name] = { requests: s.requests, retries: s.retries, bytes: wireOut, body_bytes: s.bodyBytes, request_bytes: wireIn, http_errors: { ...s.errors } };
   }
   return out;
 }
@@ -79,6 +88,7 @@ function reset() {
   for (const s of Object.values(sides)) {
     s.requests = 0;
     s.retries = 0;
+    s.errors = {};
     s.bodyBytes = 0;
     s.closedOut = 0;
     s.closedIn = 0;

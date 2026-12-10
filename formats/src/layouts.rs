@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use arrow_array::{ArrayRef, RecordBatch, StringArray};
 use futures::executor::block_on;
-use graphar_rdf::{Options, Schema, Typing, shapes, write};
+use graphar_rdf::{Options, Schema, Subject, shapes, write};
 use object_store::local::LocalFileSystem;
 use oxrdf::{NamedOrBlankNode, Term, Triple};
 use oxttl::NTriplesSerializer;
@@ -37,9 +37,6 @@ pub struct Written {
     pub gar_summary: Value,
     pub sizes: Value,
     pub write_seconds: Value,
-    /// The share of GAR's write under [`Typing::Validate`] spent typing, against
-    /// [`Typing::Assume`]; `None` where Validate was not measured.
-    pub validate_share: Option<f64>,
 }
 
 /// One table of the vertical partitioning: the predicate, its table's name and its file.
@@ -177,36 +174,7 @@ fn write_vp(dir: &Path, triples: &[Triple]) -> Vec<Vp> {
         .collect()
 }
 
-/// The triples graphar-rdf reads back from the graph at `dir` through its mapping must be the
-/// triples written, as a set: the round trip, here with every literal in its canonical form.
-fn round_trip(dir: &Path, info: &graphar_info::GraphInfo, schema: &Schema, triples: &[Triple]) {
-    let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
-    let read = block_on(graphar_rdf::read(
-        &store,
-        &object_store::path::Path::from(""),
-        info,
-        schema,
-    ))
-    .expect("GAR read back");
-    let written: std::collections::HashSet<&Triple> = triples.iter().collect();
-    let back: std::collections::HashSet<&Triple> = read.iter().collect();
-    let missing: Vec<String> = written
-        .difference(&back)
-        .take(3)
-        .map(|t| t.to_string())
-        .collect();
-    let extra: Vec<String> = back
-        .difference(&written)
-        .take(3)
-        .map(|t| t.to_string())
-        .collect();
-    assert!(
-        missing.is_empty() && extra.is_empty(),
-        "GAR does not read back as the triples written: missing {missing:?}, extra {extra:?}"
-    );
-}
-
-fn write_gar(dir: &Path, typing: &Typing<'_>, triples: &[Triple]) -> graphar_rdf::Written {
+fn write_gar(dir: &Path, shapes: &shapes::Shapes, subjects: Vec<Subject>) -> graphar_rdf::Written {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).expect("the GAR directory");
     let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
@@ -218,92 +186,18 @@ fn write_gar(dir: &Path, typing: &Typing<'_>, triples: &[Triple]) -> graphar_rdf
     block_on(write(
         &store,
         &object_store::path::Path::from(""),
-        typing,
-        triples.to_vec(),
+        shapes,
+        futures::stream::iter(subjects.into_iter().map(Ok)),
         &options,
     ))
     .expect("GAR written")
 }
 
-/// Every file under `dir`, by its path relative to `dir`, and its bytes.
-fn contents(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
-    let mut out = std::collections::BTreeMap::new();
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d).expect("a directory") {
-            let path = e.expect("an entry").path();
-            if path.is_dir() {
-                stack.push(path);
-            } else {
-                let bytes = std::fs::read(&path).expect("a file");
-                out.insert(
-                    path.strip_prefix(dir).expect("under dir").to_path_buf(),
-                    bytes,
-                );
-            }
-        }
-    }
-    out
-}
-
-/// Fails unless the graph written under [`Typing::Validate`] at `validated` is the one written
-/// under [`Typing::Assume`] at `assumed`, byte for byte: every table, count file, information
-/// file and mapping. Validate adds only the shapes document it validated against and names it in
-/// the graph document's `extra_info`, so those two files are set aside.
-fn same_graph(
-    shapes_text: &str,
-    (assumed, assumed_info): (&Path, &graphar_info::GraphInfo),
-    (validated, validated_info): (&Path, &graphar_info::GraphInfo),
-) {
-    let graph = PathBuf::from("lubm.graph.yml");
-    let shapes = PathBuf::from(graphar_rdf::SHACL_FILE);
-    let (mut a, mut v) = (contents(assumed), contents(validated));
-    assert!(!a.contains_key(&shapes), "Assume saves no shapes document");
-    assert_eq!(
-        v.remove(&shapes).as_deref(),
-        Some(shapes_text.as_bytes()),
-        "Validate saves the shapes as they were read"
-    );
-    let (ga, gv) = (
-        a.remove(&graph).expect("graph"),
-        v.remove(&graph).expect("graph"),
-    );
-    let keys =
-        |m: &std::collections::BTreeMap<PathBuf, Vec<u8>>| m.keys().cloned().collect::<Vec<_>>();
-    assert_eq!(
-        keys(&a),
-        keys(&v),
-        "Validate and Assume write the same files"
-    );
-    for (path, bytes) in &a {
-        assert!(
-            bytes == &v[path],
-            "{}: Validate and Assume differ",
-            path.display()
-        );
-    }
-    // The graph documents, as each write answered them, but for Validate's `shapes` entry.
-    let mut info = validated_info.clone();
-    info.extra_info
-        .retain(|(k, _)| k != graphar_rdf::SHAPES_KEY);
-    assert_eq!(&info, assumed_info, "the graph documents differ");
-    assert!(
-        ga != gv,
-        "Validate names its shapes document in the graph document"
-    );
-}
-
 /// Writes `triples` as N-Triples, gzipped N-Triples, HDT, SPO, VP, GAR, Zarr and Jelly under
-/// `dir`. GAR is written twice when `validate`: under [`Typing::Assume`], the layout measured,
-/// with the workload's shape map, and under [`Typing::Validate`], timed and compared with it; and
-/// read back once, which must give the triples written.
-pub fn write_all(
-    dir: &Path,
-    workload: Workload,
-    triples: &[Triple],
-    runs: usize,
-    validate: bool,
-) -> Written {
+/// `dir`. GAR's subjects are each typed as the workload's generator made them
+/// ([`Workload::subjects`]), the typing graphar-rdf's writer assumes; [`crate::queries`] holds its
+/// RDF reading to the triples written.
+pub fn write_all(dir: &Path, workload: Workload, triples: &[Triple], runs: usize) -> Written {
     let shapes = shapes::shacl::from_turtle(workload.shapes()).expect("the shapes");
     let nt = dir.join("data.nt");
     let mut out =
@@ -339,27 +233,9 @@ pub fn write_all(
     let (vp_seconds, vp) = timed(runs, || write_vp(&vp_dir, triples));
 
     let gar = dir.join("gar");
-    let shape_map = workload.shape_map(triples, shapes.schema());
-    let assume = Typing::Assume(shapes.schema(), &shape_map);
-    let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &assume, triples));
-    round_trip(&gar, &summary.info, shapes.schema(), triples);
-    let gar_validate_seconds = validate.then(|| {
-        let validated = dir.join("gar-validate");
-        let (seconds, written) = timed(runs, || {
-            write_gar(&validated, &Typing::Validate(&shapes), triples)
-        });
-        same_graph(
-            workload.shapes(),
-            (&gar, &summary.info),
-            (&validated, &written.info),
-        );
-        assert_eq!(
-            written.triples, summary.triples,
-            "Validate and Assume write every triple"
-        );
-        std::fs::remove_dir_all(&validated).expect("removed");
-        seconds
-    });
+    let subjects = workload.subjects(triples, shapes.schema());
+    // The subjects are typed and grouped once, outside the timing: the typing is the producer's.
+    let (gar_seconds, summary) = timed(runs, || write_gar(&gar, &shapes, subjects.clone()));
 
     let zarr = dir.join("zarr");
     let (zarr_seconds, ()) = timed(runs, || crate::zarr::write(&zarr, triples));
@@ -414,11 +290,9 @@ pub fn write_all(
             "spo": spo_seconds,
             "vp": vp_seconds,
             "gar": gar_seconds,
-            "gar_validate": gar_validate_seconds,
             "zarr": zarr_seconds,
             "jelly": jelly.write_seconds,
         }),
         jelly,
-        validate_share: gar_validate_seconds.map(|v| ((v - gar_seconds) / v).max(0.0)),
     }
 }

@@ -985,18 +985,8 @@ dependencies = [
 
 [[package]]
 name = "graphar-info"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772#4c79402b509bdb353404fcef92b1efc8751b0772"
-dependencies = [
- "serde",
- "serde_yaml_ng",
- "thiserror",
-]
-
-[[package]]
-name = "graphar-info"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c#540fe9302f05372433c4a39f5aed7d22fc0e432c"
+version = "0.1.0-alpha.4"
+source = "git+https://github.com/Kanzo-Tech/graphar?rev=8b196008ef640d278612aec447d9f516469e8747#8b196008ef640d278612aec447d9f516469e8747"
 dependencies = [
  "serde",
  "serde_yaml_ng",
@@ -1005,29 +995,14 @@ dependencies = [
 
 [[package]]
 name = "graphar-parquet"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772#4c79402b509bdb353404fcef92b1efc8751b0772"
+version = "0.1.0-alpha.4"
+source = "git+https://github.com/Kanzo-Tech/graphar?rev=8b196008ef640d278612aec447d9f516469e8747#8b196008ef640d278612aec447d9f516469e8747"
 dependencies = [
  "arrow-array",
  "arrow-schema",
  "arrow-select",
  "bytes",
- "graphar-info 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772)",
- "object_store",
- "parquet",
- "thiserror",
-]
-
-[[package]]
-name = "graphar-parquet"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c#540fe9302f05372433c4a39f5aed7d22fc0e432c"
-dependencies = [
- "arrow-array",
- "arrow-schema",
- "arrow-select",
- "bytes",
- "graphar-info 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c)",
+ "graphar-info",
  "object_store",
  "parquet",
  "thiserror",
@@ -1035,33 +1010,8 @@ dependencies = [
 
 [[package]]
 name = "graphar-rdf"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772#4c79402b509bdb353404fcef92b1efc8751b0772"
-dependencies = [
- "arrow-array",
- "arrow-cast",
- "arrow-schema",
- "arrow-select",
- "getrandom 0.3.4",
- "graphar-info 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772)",
- "graphar-parquet 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772)",
- "object_store",
- "oxrdf",
- "oxttl",
- "parquet",
- "prefixmap",
- "rudof_iri",
- "rudof_rdf",
- "shacl",
- "shex_ast",
- "shex_validation",
- "thiserror",
-]
-
-[[package]]
-name = "graphar-rdf"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c#540fe9302f05372433c4a39f5aed7d22fc0e432c"
+version = "0.1.0-alpha.4"
+source = "git+https://github.com/Kanzo-Tech/graphar?rev=8b196008ef640d278612aec447d9f516469e8747#8b196008ef640d278612aec447d9f516469e8747"
 dependencies = [
  "arrow-array",
  "arrow-cast",
@@ -1069,18 +1019,18 @@ dependencies = [
  "arrow-select",
  "futures-util",
  "getrandom 0.3.4",
- "graphar-info 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c)",
- "graphar-parquet 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c)",
+ "graphar-info",
+ "graphar-parquet",
  "object_store",
  "oxrdf",
  "oxttl",
  "parquet",
  "prefixmap",
+ "rml-rs",
  "rudof_iri",
  "rudof_rdf",
  "shacl",
  "shex_ast",
- "shex_validation",
  "thiserror",
 ]
 
@@ -1726,7 +1676,7 @@ name = "lubm"
 version = "0.0.0"
 dependencies = [
  "csv",
- "graphar-rdf 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=4c79402b509bdb353404fcef92b1efc8751b0772)",
+ "graphar-rdf",
  "oxrdf",
  "oxttl",
 ]
@@ -2638,6 +2588,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rml-rs"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c9f2e2f254d70f915eae0fdd432ae155cf21615a5c5a2ff72e1ce057b508f7a"
+dependencies = [
+ "getrandom 0.3.4",
+ "oxrdf",
+ "oxttl",
+ "thiserror",
+]
+
+[[package]]
 name = "rudof_config"
 version = "0.3.39"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2895,7 +2857,7 @@ version = "0.0.0"
 dependencies = [
  "duckdb",
  "futures",
- "graphar-rdf 0.1.0-alpha.1 (git+https://github.com/Kanzo-Tech/graphar?rev=540fe9302f05372433c4a39f5aed7d22fc0e432c)",
+ "graphar-rdf",
  "lubm",
  "object_store",
  "oxrdf",
@@ -3148,35 +3110,6 @@ dependencies = [
  "thiserror",
  "toml",
  "tracing",
-]
-
-[[package]]
-name = "shex_validation"
-version = "0.3.39"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62f41f30b64ab90e2d3489922d071c167b5d5edaa9dd7e018e18ba92348d4c52"
-dependencies = [
- "colored",
- "either",
- "indexmap",
- "itertools 0.14.0",
- "oxrdf",
- "prefixmap",
- "rbe",
- "rudof_config",
- "rudof_iri",
- "rudof_rdf",
- "rudof_rdf_sink",
- "rudof_typing",
- "serde",
- "serde_json",
- "shex_ast",
- "stacker",
- "termtree",
- "thiserror",
- "toml",
- "tracing",
- "url",
 ]
 
 [[package]]
@@ -3462,12 +3395,6 @@ dependencies = [
  "libc",
  "winapi",
 ]
-
-[[package]]
-name = "termtree"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3369f5ac52d5eb6ab48c6b4ffdc8efbcad6b89c765749064ba298f2c68a16a76"
 
 [[package]]
 name = "testing_table"

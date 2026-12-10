@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use graphar_rdf::{Cardinality, Object, Schema, shapes};
+use graphar_rdf::{Cardinality, Object, Schema, Subject, shapes};
 use oxrdf::{Literal, NamedNode, NamedOrBlankNode, Term, Triple};
 
 const EX: &str = "http://lubm.example.org/";
@@ -115,6 +115,55 @@ fn date(rng: &mut Rng, from: i64, span: u64) -> Literal {
     let m = 1 + rng.below(12);
     let d = 1 + rng.below(28);
     typed(format!("{y:04}-{m:02}-{d:02}"), "date")
+}
+
+/// **`triples` as graphar-rdf's writer takes them**: each run of triples with one subject a
+/// [`Subject`], typed by the vertex type whose shape fixes the class of its `rdf:type`. The
+/// generator is the producer and makes every subject for exactly one shape, the one that fixes its
+/// class, so this states the typing it made, which the writer assumes. A subject whose classes fix
+/// no type, or more than one, is a defect of the generator, and panics. `triples` must hold each
+/// subject's triples together, as [`universities`] and [`generate`] give them.
+pub fn subjects<'a>(
+    schema: &'a Schema,
+    triples: impl IntoIterator<Item = Triple> + 'a,
+) -> impl Iterator<Item = Subject> + 'a {
+    let mut triples = triples.into_iter().peekable();
+    std::iter::from_fn(move || {
+        let first = triples.next()?;
+        let mut run = vec![first];
+        while let Some(t) = triples.next_if(|t| t.subject == run[0].subject) {
+            run.push(t);
+        }
+        Some(Subject {
+            label: label(schema, &run).to_owned(),
+            triples: run,
+        })
+    })
+}
+
+/// The vertex type of one subject's `triples`: the one whose shape fixes a class it has.
+pub fn label<'a>(schema: &'a Schema, triples: &[Triple]) -> &'a str {
+    let classes: Vec<&str> = triples
+        .iter()
+        .filter(|t| t.predicate.as_str() == RDF_TYPE)
+        .filter_map(|t| match &t.object {
+            Term::NamedNode(c) => Some(c.as_str()),
+            _ => None,
+        })
+        .collect();
+    let types: Vec<&str> = schema
+        .vertices
+        .iter()
+        .filter(|v| v.class.as_deref().is_some_and(|c| classes.contains(&c)))
+        .map(|v| v.label.as_str())
+        .collect();
+    match types[..] {
+        [label] => label,
+        _ => panic!(
+            "{}: its classes {classes:?} fix the types {types:?}, not one",
+            triples[0].subject
+        ),
+    }
 }
 
 /// The triples of `universities` universities.

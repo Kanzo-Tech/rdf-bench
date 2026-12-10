@@ -1,11 +1,12 @@
 // The GAR client: `@kanzo-tech/graphar` attached to DuckDB (./gar_engine.py), every file read over
-// plain HTTP from the static server, and a query asked as SQL the reader compiles: a triple
-// pattern is `graph.rdf.match(pattern).sql`, and a BGP the join of its patterns' queries on their
-// shared variables, run by DuckDB in the client.
+// plain HTTP from the static server and read as RDF through `@kanzo-tech/graphar/rdf`, and a query
+// asked as SQL the reader compiles: a triple pattern is `rdf(graph).match(pattern).sql`, and a BGP
+// the join of its patterns' queries on their shared variables, run by DuckDB in the client.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { attach } from '@kanzo-tech/graphar';
+import { rdf } from '@kanzo-tech/graphar/rdf';
 import { DataFactory } from 'n3';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -60,10 +61,17 @@ export class Engine {
   }
 }
 
-/** The graph at `base` (`http://host:port/dir`), attached to `engine` as the catalog `g`. */
-export function open(engine, base) {
+/**
+ * The graph at `base` (`http://host:port/dir`), attached to `engine` as the catalog `g`, read as
+ * RDF: its mapping and shapes read, the triple patterns' SQL ready to ask.
+ */
+export async function open(engine, base) {
+  // fsspec reads `web://` URLs (./gar_engine.py); httpfs reads them as they are.
   const web = http() === 'fsspec' ? base.replace(/^http:\/\//, 'web://') : base;
-  return attach(engine, 'g', (paths) => paths.map((p) => `${web}/${p}`), { entry: 'lubm.graph.yml' });
+  const graph = await attach(engine, 'g', (paths) => paths.map((p) => `${web}/${p}`), { entry: 'lubm.graph.yml' });
+  const view = await rdf(graph);
+  if (view === null) throw new Error(`${base}/lubm.graph.yml names no mapping`);
+  return view;
 }
 
 const { namedNode, literal } = DataFactory;
@@ -80,13 +88,13 @@ function term(t) {
  * query for it, joined on the variables they share; a filter on a variable's lexical form.
  * One row per solution, as SPARQL's `SELECT *` without `DISTINCT` counts them.
  */
-export function sql(graph, query) {
+export function sql(view, query) {
   const from = [];
   const where = [];
   const bound = new Map();
   query.patterns.forEach(([s, p, o], i) => {
     const t = `t${i}`;
-    const { sql: q } = graph.rdf.match({ subject: term(s), predicate: term(p), object: term(o) });
+    const { sql: q } = view.match({ subject: term(s), predicate: term(p), object: term(o) });
     from.push(`(${q}) AS ${t}`);
     // Each position: its value, and what makes it a term (kind, datatype, language).
     const iri = { kind: "'IRI'", datatype: 'NULL', language: 'NULL' };

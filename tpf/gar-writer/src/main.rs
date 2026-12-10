@@ -1,13 +1,13 @@
 //! Writes `<dir>/data.nt` as Apache GraphAr under `<dir>/gar`, by graphar-rdf at the rev the
-//! client's `@kanzo-tech/graphar` 0.1.0-alpha.2 is (`../client`), with `<dir>/shapes.ttl` and each
+//! client's `@kanzo-tech/graphar` 0.1.0-alpha.4 is (`../client`), with `<dir>/shapes.ttl` and each
 //! subject the shape `<dir>/shape-map.txt` gives it (ShapeMap: `<node>@<shape>` a line):
 //!
 //! ```sh
 //! cargo run --release -- <dir>
 //! ```
 //!
-//! `../client/src/write-gar.mjs` writes `lubm`'s graph through the package itself, whose writer
-//! types each subject by the one class its shape fixes. `lubm-uba`'s shapes fix none: after the
+//! `../client/src/write-gar.mjs` writes `lubm`'s graph through the package itself, each subject
+//! labelled with the one shape that fixes its class. `lubm-uba`'s shapes fix none: after the
 //! entailments are materialised a node has several classes, `rdf:type` is a column, and a
 //! `GraduateCourse` is also a `Course`. So its graph is written here, by the same graphar-rdf with
 //! the shape map its generator states, Snappy and chunks of 2^16 rows as the package writes them.
