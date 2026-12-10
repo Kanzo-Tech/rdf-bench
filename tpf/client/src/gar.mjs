@@ -11,12 +11,15 @@ import { DataFactory } from 'n3';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const python = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
 
+/** How DuckDB reads HTTP (./gar_engine.py): `fsspec` or `httpfs`, from `GAR_HTTP`, which bench.mjs sets. */
+export const http = () => process.env.GAR_HTTP ?? 'fsspec';
+
 /** DuckDB in a child process, as `@kanzo-tech/graphar`'s `Engine`. */
 export class Engine {
   #child;
   #pending = [];
   constructor() {
-    this.#child = spawn(python, [`${here}gar_engine.py`], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.#child = spawn(python, [`${here}gar_engine.py`, '--http', http()], { stdio: ['pipe', 'pipe', 'inherit'] });
     createInterface({ input: this.#child.stdout }).on('line', (line) => {
       const { resolve, reject } = this.#pending.shift();
       const answer = JSON.parse(line);
@@ -59,7 +62,7 @@ export class Engine {
 
 /** The graph at `base` (`http://host:port/dir`), attached to `engine` as the catalog `g`. */
 export function open(engine, base) {
-  const web = base.replace(/^http:\/\//, 'web://');
+  const web = http() === 'fsspec' ? base.replace(/^http:\/\//, 'web://') : base;
   return attach(engine, 'g', (paths) => paths.map((p) => `${web}/${p}`), { entry: 'lubm.graph.yml' });
 }
 

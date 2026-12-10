@@ -1,7 +1,12 @@
-"""The GAR client's engine: DuckDB, reading the graph's files over plain HTTP.
+"""The GAR client's engine: DuckDB, reading the graph's files over plain HTTP, one of two ways.
 
-DuckDB's `httpfs` extension could not be installed here: DuckDB fetches it from
-extensions.duckdb.org, which this host's egress refuses (see ../README.md). So DuckDB reads HTTP
+  python gar_engine.py [--http fsspec|httpfs]
+
+`httpfs`: DuckDB's own `httpfs` extension (INSTALL httpfs; LOAD httpfs), the URLs `http://…` as
+they are, its settings left at their defaults but for the external file cache, off in both modes.
+
+`fsspec` (the default): the first host could not install httpfs, since DuckDB fetches it from
+extensions.duckdb.org, which that host's egress refused (see ../README.md). So DuckDB reads HTTP
 through the hook it offers for any file system, an fsspec file system (`register_filesystem`):
 `Web` below, which does what httpfs does for a plain HTTP server and nothing more — a HEAD for a
 file's size when DuckDB opens it, and one ranged GET for each read DuckDB makes, of exactly the
@@ -156,9 +161,19 @@ def jsonable(v):
     return v
 
 
+HTTP = sys.argv[sys.argv.index("--http") + 1] if "--http" in sys.argv else "fsspec"
+if HTTP not in ("fsspec", "httpfs"):
+    raise SystemExit(f"--http {HTTP}: fsspec or httpfs")
+if HTTP == "httpfs":
+    duckdb.connect(":memory:").execute("INSTALL httpfs")
+
+
 def fresh():
     con = duckdb.connect(":memory:")
-    con.register_filesystem(Web())
+    if HTTP == "httpfs":
+        con.execute("LOAD httpfs")
+    else:
+        con.register_filesystem(Web())
     # No cache across queries: DuckDB 1.3+ keeps remote file data in its buffer pool otherwise.
     con.execute("SET enable_external_file_cache = false")
     con.execute("SET autoinstall_known_extensions = false")
@@ -200,7 +215,13 @@ def main():
                     "total_ms": (end - start) * 1000,
                 }
             elif op == "version":
-                answer = {"duckdb": duckdb.__version__, "fsspec": fsspec.__version__}
+                answer = {"duckdb": duckdb.__version__, "http": HTTP}
+                if HTTP == "httpfs":
+                    answer["httpfs"] = con.execute(
+                        "SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'httpfs'"
+                    ).fetchone()[0]
+                else:
+                    answer["fsspec"] = fsspec.__version__
             else:
                 raise ValueError(f"unknown op {op}")
             answer["ok"] = True

@@ -2,7 +2,7 @@
 // counting proxy (./proxy.mjs), into `results/tpf.json`:
 //
 //   node src/bench.mjs [--scales 1,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
-//                      [--timeout 900] [--work DIR] [--out ../../results/tpf.json]
+//                      [--timeout 900] [--http fsspec|httpfs] [--work DIR] [--out ../../results/tpf.json]
 //
 // - TPF: the Linked Data Fragments server (`@ldf/server`, ../server) over the graph's HDT file,
 //   pages of 100, read by Comunica (`@comunica/query-sparql`), which runs SPARQL over TPF.
@@ -46,6 +46,7 @@ function args() {
     latencies: [0, 20],
     clients: [1, 2, 4, 8],
     timeout: 900,
+    http: 'fsspec',
     work: '/tmp/rdf-bench-tpf',
     out: here('../../../results/tpf.json'),
   };
@@ -59,10 +60,14 @@ function args() {
     else if (flag === '--latencies') a.latencies = list();
     else if (flag === '--clients') a.clients = list();
     else if (flag === '--timeout') a.timeout = Number(value);
+    else if (flag === '--http') a.http = value;
     else if (flag === '--work') a.work = value;
     else if (flag === '--out') a.out = value;
     else throw new Error(`unknown flag ${flag}`);
   }
+  if (!['fsspec', 'httpfs'].includes(a.http)) throw new Error(`--http ${a.http}: fsspec or httpfs`);
+  // How the GAR client's DuckDB reads HTTP (./gar.mjs), in this process and every client process.
+  process.env.GAR_HTTP = a.http;
   return a;
 }
 
@@ -133,7 +138,7 @@ async function ready(url, ms = 120_000) {
 }
 
 /** Every process under `root`, `root` among them. */
-function tree(root) {
+function procChildren() {
   const children = new Map();
   for (const p of readdirSync('/proc')) {
     if (!/^\d+$/.test(p)) continue;
@@ -144,6 +149,10 @@ function tree(root) {
       children.get(ppid).push(Number(p));
     } catch {}
   }
+  return children;
+}
+
+function tree(root, children = procChildren()) {
   const out = [];
   const stack = [root];
   while (stack.length) {
@@ -154,8 +163,12 @@ function tree(root) {
   return out;
 }
 
-/** The CPU time every thread of every process under `root` has run, in ms (`schedstat`, ns). */
+/**
+ * The CPU time every thread of every process under `root` has run, in ms: on Linux from `schedstat`
+ * (ns); elsewhere (macOS) from `ps`'s accumulated user and system time of each process, to 10 ms.
+ */
 function cpuMs(root) {
+  if (process.platform !== 'linux') return psCpuMs(root);
   let ns = 0;
   for (const p of tree(root)) {
     try {
@@ -165,6 +178,25 @@ function cpuMs(root) {
     } catch {}
   }
   return ns / 1e6;
+}
+
+const CPU_SOURCE =
+  process.platform === 'linux' ? '/proc/*/task/*/schedstat (ns)' : "ps -o time (each process's user + system time, 10 ms)";
+
+function psCpuMs(root) {
+  const children = new Map();
+  const time = new Map();
+  for (const line of sh('ps', ['-A', '-o', 'pid=,ppid=,time=']).split('\n')) {
+    const [pid, ppid, t] = line.trim().split(/\s+/);
+    if (!t) continue;
+    if (!children.has(Number(ppid))) children.set(Number(ppid), []);
+    children.get(Number(ppid)).push(Number(pid));
+    // [[dd-]hh:]mm:ss.ss
+    const [d, rest] = t.includes('-') ? t.split('-') : ['0', t];
+    const ms = rest.split(':').reduce((n, x) => n * 60 + Number(x), 0) * 1000 + Number(d) * 86_400_000;
+    time.set(Number(pid), ms);
+  }
+  return tree(root, children).reduce((n, p) => n + (time.get(p) ?? 0), 0);
 }
 
 const control = async (path) => (await fetch(`http://127.0.0.1:${CONTROL}/${path}`)).json();
@@ -491,7 +523,8 @@ function versions() {
       '@kanzo-tech/graphar': pkg('../node_modules/@kanzo-tech/graphar/package.json'),
       'graphar-rdf': 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.2, a78f514)',
       duckdb: `${v.duckdb} (Python)`,
-      fsspec: v.fsspec,
+      gar_http: v.http,
+      ...(v.httpfs ? { httpfs: `${v.httpfs} (DuckDB extension, from extensions.duckdb.org)` } : { fsspec: v.fsspec }),
       python: sh(here('../.venv/bin/python'), ['--version']),
     };
   });
@@ -499,7 +532,7 @@ function versions() {
 
 function host() {
   const memory = Math.round((totalmem() / 2 ** 30) * 10) / 10;
-  return { cpu: cpus()[0]?.model, cores: cpus().length, memory_gib: memory, os: sh('uname', ['-sr']) };
+  return { cpu: cpus()[0]?.model, cores: cpus().length, memory_gib: memory, os: sh('uname', ['-sr']), cpu_time: CPU_SOURCE };
 }
 
 const a = args();

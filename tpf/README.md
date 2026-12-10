@@ -34,19 +34,25 @@ The TPF server is the Node.js reference implementation, the one the TPF paper ra
 server has no logic of its own. Neither is tuned: neither caches, compresses or runs more than one
 worker.
 
-### DuckDB reads HTTP through fsspec, not httpfs
+### DuckDB reads HTTP through httpfs or fsspec (`--http`)
 
-DuckDB reads HTTP with its `httpfs` extension, which it downloads from extensions.duckdb.org on
-first use. That host is refused by this machine's egress proxy, and so is building the extension
-from source; neither `@duckdb/node-api` nor DuckDB-WASM (whose `parquet` is itself a download)
-reads a remote Parquet file without it. So the GAR client is DuckDB's Python package 1.5.5, whose
-`parquet` is built in, with HTTP through the one hook DuckDB offers any file system, an fsspec
-file system (`client/src/gar_engine.py`): one HEAD when DuckDB opens a file (its size and time, as
-httpfs's one HEAD gives them), and one ranged GET of exactly the bytes DuckDB reads, with no
-read-ahead and no cache across opens. `@kanzo-tech/graphar`, which is TypeScript, talks to it in
-JSON lines (`client/src/gar.mjs`). The requests and bytes are therefore DuckDB's own reads, one GET
-each; httpfs buffers small reads and may issue fewer, larger requests. The external file cache
-(DuckDB ≥ 1.3) is off.
+The GAR client is DuckDB's Python package 1.5.5, whose `parquet` is built in, and `--http` picks
+how it reads HTTP (`client/src/gar_engine.py`). `@kanzo-tech/graphar`, which is TypeScript, talks
+to it in JSON lines (`client/src/gar.mjs`). Both modes read the same URLs through the same
+counting proxy, and in both the external file cache (DuckDB ≥ 1.3) is off. The results record the
+mode as `versions.gar_http`, with the httpfs or fsspec version beside it.
+
+- `--http httpfs`: DuckDB's own `httpfs` extension (`INSTALL httpfs; LOAD httpfs`), which DuckDB
+  downloads from extensions.duckdb.org; its other settings are left at their defaults. The
+  requests and bytes are httpfs's: it buffers small reads and may issue fewer, larger requests.
+  [`results/tpf-httpfs.json`](../results/tpf-httpfs.json) is this mode.
+- `--http fsspec` (the default): the first host's egress proxy refused extensions.duckdb.org, and
+  building the extension from source; neither `@duckdb/node-api` nor DuckDB-WASM (whose `parquet`
+  is itself a download) reads a remote Parquet file without it. So HTTP goes through the one hook
+  DuckDB offers any file system, an fsspec file system: one HEAD when DuckDB opens a file (its size
+  and time, as httpfs's one HEAD gives them), and one ranged GET of exactly the bytes DuckDB reads,
+  with no read-ahead and no cache across opens. The requests and bytes are therefore DuckDB's own
+  reads, one GET each. [`results/tpf.json`](../results/tpf.json) is this mode.
 
 ## What it measures
 
@@ -70,7 +76,8 @@ For each query and each side:
   (`gar_attach`), each query then as it costs on its own.
 - `rows` (both sides must agree, cold and session, or the run fails), `requests`, `bytes`,
   `body_bytes`, `request_bytes`, `first_ms`, `total_ms`, `server_cpu_ms` (every thread of the
-  server's process tree, from `/proc/*/task/*/schedstat`: `@ldf/server`'s master and worker, or the
+  server's process tree, from `/proc/*/task/*/schedstat` on Linux, or each process's user and system
+  time from `ps` (to 10 ms) elsewhere, as `host.cpu_time` records: `@ldf/server`'s master and worker, or the
   static server) and `client_cpu_ms` (Comunica's process, or the bench's process and DuckDB's).
 
 `--latencies` makes the proxy hold every request that long before forwarding it, a stand-in for the
@@ -86,7 +93,7 @@ A query that runs past `--timeout` (900 s) is recorded with its error and no fig
 - Localhost: no network latency, bandwidth or TLS, but for the added latency, which is per request
   and fixed.
 - Clients and servers share one host, its cores, and any other work on it.
-- The GAR client's HTTP is not httpfs's (above).
+- In `results/tpf.json` the GAR client's HTTP is not httpfs's (above).
 - GAR is written in Snappy, formats/'s GAR in zstd: `@kanzo-tech/graphar/write` sets no codec.
 - TPF's HDT is made by hdt-java and read by hdt-cpp; formats/'s by the `hdt` crate.
 - At scale 60, 4 and 8 Comunica clients at once did not finish, and the results file holds the
