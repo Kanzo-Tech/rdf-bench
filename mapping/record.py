@@ -6,7 +6,8 @@ Several runs' outputs merge: an engine re-run on its own (RMLMapper, with a long
 adds its runs and its equivalence to the first run's. Each run's command, commit and date is kept.
 
 Per workload and size: each engine's medians over its repetitions (wall and CPU time, peak
-memory, output size, and fossil's own `compile_ms` and `run_ms`), or why it failed; and, where
+memory, output size, and fossil's own `compile_ms` and `run_ms`) with, under `each`, the
+time and memory of every repetition, or why it failed; and, where
 `run.py` checked it, whether each processor's triples equal fossil's, as RDF terms and as values,
 with the triples only one side wrote counted per predicate and one example of each.
 """
@@ -65,6 +66,9 @@ def main():
                 values = [v for v in values if v is not None]
                 if values:
                     e[field] = statistics.median(values)
+            # Every run, not only the median: a figure shows each repetition as a point.
+            e["each"] = {field: [number(r.get(field)) for r in ok]
+                         for field in ("wall_s", "cpu_s", "rss_mb", "tree_rss_mb")}
             engines[engine] = e
         w["engines"] = engines
         eq = {}
@@ -98,7 +102,8 @@ def main():
                  "os": env["machine"]},
         "runs": env["repeat"],
         "timing": "median over the runs that exited 0, with the wall time of any that timed out; "
-                  "wall and CPU time of the whole process tree",
+                  "wall and CPU time of the whole process tree; `each` lists every run that "
+                  "exited 0, in order",
         "versions": {k: env[k] for k in ("fossil", "rmlmapper", "java", "java_xmx", "morph_kgc",
                                           "sdm_rdfizer", "python")},
         "workloads": list(workloads.values()),

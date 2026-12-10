@@ -1,14 +1,14 @@
 //! `fossil-bench <dir> <program.fossil> <out>`: one fossil program run the way a host runs it
 //! since fossil-lang PR 71, which removed fossil's engine. fossil runs nothing: it compiles a
-//! program to `fossil_sql::artefact()`, ONE `DuckDB` query whose rows are its triples
-//! `(s, type, p, o, datatype, lang)`, and the host runs that query on its own engine.
+//! program to `fossil_sql::artefact()`, one `DuckDB` query per vertex type whose rows are its triples
+//! `(s, type, p, o, datatype, lang)`, and the host runs those queries on its own engine.
 //!
 //! This is that host, natively, after fossil-lang's `crates/fossil-sql/tests/support`:
 //!
 //! 1. **compile** — the sources the program names are described on a native `DuckDB` (one
 //!    `DESCRIBE` per source, as an editor describes them), every shape document it names is read
-//!    from disk and registered, the program is checked, and `artefact()` lowers it to the query;
-//! 2. **run** — the query runs on an in-memory `DuckDB` and its rows are written, as they arrive,
+//!    from disk and registered, the program is checked, and `artefact()` lowers it to its queries;
+//! 2. **run** — each query runs on one in-memory `DuckDB` and its rows are written, as they arrive,
 //!    as N-Triples to `<out>/fossil.nt`.
 //!
 //! It prints one JSON line, `{"compile_ms", "run_ms", "triples", "bytes"}`, which `run.py` reads.
@@ -47,10 +47,11 @@ fn answer(conn: &duckdb::Connection, sql: &str) -> duckdb::Result<(Fields, Rows)
 
 /// The program at `path` compiled to its query: sources described, shape documents registered,
 /// checked, lowered.
-fn compile(path: &Path) -> Result<String, String> {
+fn compile(path: &Path) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let system: Arc<dyn System> =
-        Arc::new(NativeSystem::with_providers(fossil_hir::providers::PROVIDERS));
+    let system: Arc<dyn System> = Arc::new(NativeSystem::with_providers(
+        fossil_hir::providers::PROVIDERS,
+    ));
     let mut db = FossilDb::new(system);
     let file = SourceFile::new(&db, text, path.to_string_lossy().into_owned());
 
@@ -102,7 +103,7 @@ fn compile(path: &Path) -> Result<String, String> {
         return Err(format!("compile: {}", errors.join("; ")));
     }
     fossil_sql::artefact(&db, file)
-        .map(|a| a.sql)
+        .map(|a| a.types.into_iter().map(|t| t.sql).collect())
         .map_err(|e| format!("artefact: {e}"))
 }
 
@@ -134,43 +135,49 @@ fn node(term: &str, out: &mut String) {
 /// Run `sql` and write its rows to `nt` as N-Triples: `o` is an IRI when the row has neither a
 /// datatype nor a language tag (or a blank node, when it
 /// begins `_:`), and a literal otherwise. Answers the number of triples.
-fn run(sql: &str, nt: &Path) -> Result<u64, String> {
+fn run(queries: &[String], nt: &Path) -> Result<u64, String> {
     let conn = duckdb::Connection::open_in_memory().map_err(|e| e.to_string())?;
-    let mut stmt = conn.prepare(sql).map_err(|e| format!("query: {e}"))?;
-    let mut rows = stmt.query([]).map_err(|e| format!("query: {e}"))?;
     let mut w = BufWriter::new(File::create(nt).map_err(|e| format!("{}: {e}", nt.display()))?);
     let mut line = String::new();
     let mut n = 0;
-    while let Some(r) = rows.next().map_err(|e| format!("query: {e}"))? {
-        let get = |i| r.get::<_, Option<String>>(i).map_err(|e| format!("row: {e}"));
-        let (s, p, o, datatype, lang) = (get(0)?, get(2)?, get(3)?, get(4)?, get(5)?);
-        let (Some(s), Some(p), Some(o)) = (s, p, o) else {
-            return Err("a row with a null subject, predicate or object".into());
-        };
-        line.clear();
-        node(&s, &mut line);
-        line.push_str(" <");
-        line.push_str(&p);
-        line.push_str("> ");
-        match (lang, datatype) {
-            (Some(lang), _) => {
-                line.push('"');
-                escape(&o, &mut line);
-                line.push_str("\"@");
-                line.push_str(&lang);
+    // One query per vertex type (fossil-lang PR 82); the graph is the union of their rows.
+    for sql in queries {
+        let mut stmt = conn.prepare(sql).map_err(|e| format!("query: {e}"))?;
+        let mut rows = stmt.query([]).map_err(|e| format!("query: {e}"))?;
+        while let Some(r) = rows.next().map_err(|e| format!("query: {e}"))? {
+            let get = |i| {
+                r.get::<_, Option<String>>(i)
+                    .map_err(|e| format!("row: {e}"))
+            };
+            let (s, p, o, datatype, lang) = (get(0)?, get(2)?, get(3)?, get(4)?, get(5)?);
+            let (Some(s), Some(p), Some(o)) = (s, p, o) else {
+                return Err("a row with a null subject, predicate or object".into());
+            };
+            line.clear();
+            node(&s, &mut line);
+            line.push_str(" <");
+            line.push_str(&p);
+            line.push_str("> ");
+            match (lang, datatype) {
+                (Some(lang), _) => {
+                    line.push('"');
+                    escape(&o, &mut line);
+                    line.push_str("\"@");
+                    line.push_str(&lang);
+                }
+                (None, Some(datatype)) => {
+                    line.push('"');
+                    escape(&o, &mut line);
+                    line.push_str("\"^^<");
+                    line.push_str(&datatype);
+                    line.push('>');
+                }
+                (None, None) => node(&o, &mut line),
             }
-            (None, Some(datatype)) => {
-                line.push('"');
-                escape(&o, &mut line);
-                line.push_str("\"^^<");
-                line.push_str(&datatype);
-                line.push('>');
-            }
-            (None, None) => node(&o, &mut line),
+            line.push_str(" .\n");
+            w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+            n += 1;
         }
-        line.push_str(" .\n");
-        w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-        n += 1;
     }
     w.flush().map_err(|e| e.to_string())?;
     Ok(n)
@@ -195,7 +202,8 @@ fn main() {
         std::process::exit(1);
     });
     let compile_ms = started.elapsed().as_secs_f64() * 1e3;
-    std::fs::write(out.join("fossil.sql"), &sql).expect("write the query beside the output");
+    std::fs::write(out.join("fossil.sql"), sql.join(";\n\n") + ";\n")
+        .expect("write the queries beside the output");
 
     let nt = out.join("fossil.nt");
     let started = Instant::now();

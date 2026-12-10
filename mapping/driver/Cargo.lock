@@ -759,7 +759,7 @@ dependencies = [
 [[package]]
 name = "fossil-base"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-graph-schema",
  "salsa",
@@ -787,7 +787,7 @@ dependencies = [
 [[package]]
 name = "fossil-graph-schema"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "miette",
  "schemars",
@@ -799,7 +799,7 @@ dependencies = [
 [[package]]
 name = "fossil-hir"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-base",
  "fossil-graph-schema",
@@ -819,7 +819,7 @@ dependencies = [
 [[package]]
 name = "fossil-mir"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-base",
  "fossil-graph-schema",
@@ -833,7 +833,7 @@ dependencies = [
 [[package]]
 name = "fossil-profile"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "arrow-schema",
  "fossil-base",
@@ -846,7 +846,7 @@ dependencies = [
 [[package]]
 name = "fossil-shapes"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-graph-schema",
  "oxrdf",
@@ -860,7 +860,7 @@ dependencies = [
 [[package]]
 name = "fossil-sql"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-base",
  "fossil-graph-schema",
@@ -874,7 +874,7 @@ dependencies = [
 [[package]]
 name = "fossil-syntax"
 version = "0.1.0"
-source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=9e368b36051512b351f4db5fb59e847fc59d71ef#9e368b36051512b351f4db5fb59e847fc59d71ef"
+source = "git+https://github.com/Kanzo-Tech/fossil-lang?rev=a0f4ad414bfca821e9c254b7775b19978fde9250#a0f4ad414bfca821e9c254b7775b19978fde9250"
 dependencies = [
  "fossil-base",
  "fossil-graph-schema",
