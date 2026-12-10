@@ -362,6 +362,21 @@ pub fn run_all(workload: Workload, w: &Written, runs: usize) -> Access {
         w.triples,
         "GAR"
     );
+    // And GAR's triples, read through the mapping's triples maps, are SPO's, as a set of
+    // (subject, predicate, object) texts: the round trip, every literal in its canonical form.
+    let spo_file = lit(&w.spo.display().to_string());
+    let differ = count(
+        &gar,
+        &format!(
+            "SELECT count(*) FROM (\
+             (SELECT subject, predicate, object FROM rdf \
+              EXCEPT SELECT subject, predicate, object FROM read_parquet({spo_file})) \
+             UNION ALL \
+             (SELECT subject, predicate, object FROM read_parquet({spo_file}) \
+              EXCEPT SELECT subject, predicate, object FROM rdf))"
+        ),
+    );
+    assert_eq!(differ, 0, "GAR does not read back as the triples written");
     assert_eq!(
         count(
             &vp,

@@ -2,7 +2,7 @@
 //! `results/formats.json`, the file the paper's `numbers.tex` copies from and from nowhere else:
 //!
 //! ```sh
-//! cargo run --release -- [--workload lubm|lubm-uba] [--scales 1,10,60] [--validate-scales 1,10,60] [--runs 5] [--work DIR] [--out ../results/formats.json]
+//! cargo run --release -- [--workload lubm|lubm-uba] [--scales 1,10,60] [--runs 5] [--work DIR] [--out ../results/formats.json]
 //! ```
 //!
 //! For each scale of the workload ([`workload`]: the synthetic `lubm`, or LUBM as UBA generates it
@@ -10,8 +10,8 @@
 //! N-Triples, N-Triples gzipped, HDT, an S/P/O Parquet table (SPO), its vertical partitioning, a
 //! Parquet table per predicate (VP), GraphAr through `graphar-rdf`
 //! (GAR), the Zarr layout of the earlier Zarr paper ([`zarr`]) and Jelly ([`jelly`]) — and records each one's size,
-//! the time to write it (GAR's under both typings, the caller's shape map by class and rudof's
-//! SHACL validator, and the share of the validated write spent typing), and six
+//! the time to write it (GAR's with each subject typed as the generator made it, the typing
+//! graphar-rdf's writer assumes), and six
 //! accesses: the triples of one subject, of one predicate, of one predicate and object, a date
 //! range, and the out- and in-neighbourhood of a vertex. Each access is timed on local files (GAR,
 //! SPO and VP read by DuckDB, HDT by the `hdt` crate, Zarr by its layout's reader, Jelly by a full
@@ -38,8 +38,6 @@ use crate::workload::Workload;
 struct Args {
     workload: Workload,
     scales: Vec<u32>,
-    /// The scales GAR is also written under `Typing::Validate` at: every scale unless given.
-    validate_scales: Option<Vec<u32>>,
     runs: usize,
     work: PathBuf,
     out: PathBuf,
@@ -49,7 +47,6 @@ fn args() -> Args {
     let mut a = Args {
         workload: Workload::Lubm,
         scales: vec![1, 10, 60],
-        validate_scales: None,
         runs: 5,
         work: std::env::temp_dir().join("rdf-bench-formats"),
         out: PathBuf::from(concat!(
@@ -67,14 +64,6 @@ fn args() -> Args {
                     .split(',')
                     .map(|s| s.parse().expect("a scale"))
                     .collect()
-            }
-            "--validate-scales" => {
-                a.validate_scales = Some(
-                    value
-                        .split(',')
-                        .map(|s| s.parse().expect("a scale"))
-                        .collect(),
-                )
             }
             "--runs" => a.runs = value.parse().expect("a number of runs"),
             "--work" => a.work = PathBuf::from(value),
@@ -149,11 +138,7 @@ fn main() {
         let dir = a.work.join(format!("{}-{scale}", a.workload.name()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the dataset directory");
-        let validate = a
-            .validate_scales
-            .as_ref()
-            .is_none_or(|v| v.contains(&scale));
-        let written = layouts::write_all(&dir, a.workload, &triples, a.runs, validate);
+        let written = layouts::write_all(&dir, a.workload, &triples, a.runs);
         eprintln!(
             "scale {scale}: {} triples written eight ways; accessing",
             triples.len()
@@ -167,7 +152,6 @@ fn main() {
             "gar": written.gar_summary,
             "size_bytes": written.sizes,
             "write_seconds": written.write_seconds,
-            "validate_share": written.validate_share,
             "load_seconds": access.load_seconds,
             "access_seconds": access.seconds,
             "access_rows": access.rows,
@@ -179,10 +163,6 @@ fn main() {
         }
         workloads.push(entry);
     }
-    let validate_scales = a
-        .validate_scales
-        .clone()
-        .unwrap_or_else(|| a.scales.clone());
     let mut generated_by = "cargo run --release (in formats/)".to_owned();
     for (flag, value) in std::env::args()
         .skip(1)
@@ -203,10 +183,6 @@ fn main() {
         "host": host(),
         "runs": a.runs,
         "gar_chunk_size": layouts::CHUNK_SIZE,
-        "gar_validate_scales": validate_scales,
-        "gar_validate_omitted": a.scales.iter().filter(|s| !validate_scales.contains(s)).map(|s| {
-            format!("scale {s}: GAR is not written under Typing::Validate; formats/README.md says why")
-        }).collect::<Vec<_>>(),
         "timing": "median of `runs` runs after one unmeasured run; local files",
         "versions": {
             "duckdb": queries::duckdb_version(),

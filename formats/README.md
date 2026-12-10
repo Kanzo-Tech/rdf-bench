@@ -6,7 +6,7 @@ measured figure from that file and from nowhere else:
 
 ```sh
 mvn -B -q -f jelly/pom.xml package
-cargo run --release -- --scales 1,10,60 --runs 5 --validate-scales 1,10,60
+cargo run --release -- --scales 1,10,60 --runs 5
 ```
 
 The first line builds the Jelly harness (Java 21 and Maven), which the second runs. The workload is
@@ -17,11 +17,10 @@ The first line builds the Jelly harness (Java 21 and Maven), which the second ru
 cargo run --release -- --workload lubm-uba --scales 1,8 --runs 5 --out ../results/formats-lubm-uba.json
 ```
 
-Validate is measured at every scale. graphar-rdf validates SHACL in batches of 4096 focus nodes
-since [`4c79402`](https://github.com/Kanzo-Tech/graphar/commit/4c79402b509bdb353404fcef92b1efc8751b0772),
-which is what lets scale 60 (1,022,466 triples) fit on the 15.7 GiB host: the run peaked at 2.8 GB
-resident. Before it, rudof's SHACL validator was run over every subject at once and was killed by
-the kernel at 13.9 GB resident. Without `--validate-scales` every scale is validated.
+GAR is written by graphar-rdf at
+[`v0.1.0-alpha.4`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.4)
+(`8b19600`, by git rev), the release the paper describes; the results file names it in
+`versions.graphar`.
 
 The file has the shape the [repository README](../README.md#results) gives; each entry of
 `workloads` holds the figures below.
@@ -30,8 +29,8 @@ The file has the shape the [repository README](../README.md#results) gives; each
 
 The workload is [`lubm`](../workloads/lubm): universities in the shape of LUBM's, with the typed
 literals LUBM lacks (integers, dates, language-tagged labels), and its SHACL shapes, to which it
-conforms read closed, as graphar-rdf requires: every subject validates against exactly one shape,
-each of which fixes its class with a property shape on `rdf:type`. A scale is a number of universities, about 17,000
+conforms read closed, as graphar-rdf requires: the generator makes every subject for exactly one
+shape, each of which fixes its class with a property shape on `rdf:type`. A scale is a number of universities, about 17,000
 triples each.
 
 The same triples are written eight ways:
@@ -44,7 +43,7 @@ The same triples are written eight ways:
 | `spo` | one Parquet table, a row per triple: `subject, predicate, object, datatype, lang` as text, sorted by subject | `parquet`, zstd |
 | `vp` | the vertical partitioning of Abadi et al. (VLDB 2007), as S2RDF's VP tables are: one Parquet file per predicate, `subject, object, datatype, lang` as text as in `spo`, sorted by subject (`vp/vp_<local name>.parquet`) | `parquet`, zstd, the row groups of `spo` |
 | `zarr` | the Zarr layout of the earlier Zarr paper, as [ZarrDF](https://github.com/weso/ZarrDF) writes it: three term dictionaries in the root group's attributes, and `subject`, `predicate` and `object` arrays of id pairs with one chunk per term, gzip level 5 (`src/zarr.rs`) | `zarrs` |
-| `gar` | GraphAr through `graphar-rdf`, chunks of 2^16 rows, each one row group: a table per shape, holding the subjects typed by it, an edge type per `sh:node` reference, `mapping.ttl` and `mapping.r2rml.ttl`, and each column's Parquet statistics with their distinct counts in every footer | `graphar-rdf`, zstd |
+| `gar` | GraphAr through `graphar-rdf`, chunks of 2^16 rows, each one row group: a table per shape, holding the subjects typed by it, an edge type per `sh:node` reference, `mapping.ttl` (RML-Core) and `shapes.ttl`, and each column's Parquet statistics with their distinct counts in every footer | `graphar-rdf`, zstd |
 | `jelly` | [Jelly](https://w3id.org/jelly), RDF as a stream of Protocol Buffers frames: one flat stream of triples, preset `BIG_STRICT` (lookup tables of 4000 names, 150 prefixes and 32 datatypes), frames of 1024 rows, delimited (`jelly/`) | Jelly-JVM 4.0.1 on Apache Jena 6.2.0 |
 
 and for each: `size_bytes` (and the number of files of GAR, VP and Zarr); `write_seconds`;
@@ -61,17 +60,12 @@ the number of triples (or subjects, for the date range) each returns:
 | `out_neighbourhood` | the courses one student takes |
 | `in_neighbourhood` | the students who take one course |
 
-GAR is written twice, under graphar-rdf's two typings, and `write_seconds` holds both: `gar`
-under `Typing::Assume` with the shape map by class (a subject has the type whose shape fixes the
-class of its `rdf:type`, which the caller vouches for), the layout every other figure measures;
-and `gar_validate` under `Typing::Validate`, where rudof's SHACL validator computes the maximal
-valid shape map over every subject and shape, and the writer also saves the shapes as
-`shapes.ttl`. `validate_share` is the share of the validated write spent typing,
-`(gar_validate − gar) / gar_validate`. The two writes must be the same graph, every table, count
-file, information file and mapping byte for byte (Validate's graph document differs only in naming
-`shapes.ttl`), or the run fails. `--validate-scales` limits the scales Validate is measured at, and
-the results file records them in `gar_validate_scales`; `gar_validate` and `validate_share` are
-`null` elsewhere.
+graphar-rdf's writer assumes the producer's typing: it takes each subject with the label of the
+shape it was made for, and checks only what placing a triple checks (columns, datatypes,
+cardinalities, references, the class a shape fixes); v0.1.0-alpha.4 has no validator. Here the
+producer is the workload's generator: for `lubm` each subject is labelled with the shape that fixes
+the class of its `rdf:type`, the subjects in IRI order, and the labelling is done once, outside
+`write_seconds.gar`.
 
 On local files (`access_seconds`), SPO, VP and GAR are read by DuckDB, VP through the one table of
 the bound predicate, or the `UNION ALL` of every table when the predicate is unbound (`subject`), as
@@ -94,8 +88,10 @@ partial access, and are one GET of the whole file.
 VP registers only the tables its query names, each from its one file, like SPO.
 
 Every layout must return the same count for every access, locally and remotely, and the whole
-graph from SPO, VP and GAR must be the triples written, or the run fails; and GAR read back by
-graphar-rdf through its mapping must be exactly the set of triples written.
+graph from SPO, VP and GAR must be the triples written, or the run fails; and GAR's triples, read
+through the mapping's triples maps, must be exactly SPO's as a set of `(subject, predicate, object)`
+texts. (v0.1.0-alpha.4 has no reader in Rust; `roundtrip/` reads every graph back through the
+reference reader, `@kanzo-tech/graphar/rdf`, and the RML processors.)
 
 Jelly is written and read by its reference implementation, Jelly-JVM, because no Rust one exists:
 `rdf-writer-jelly` and `rdf-reader-jelly` 0.5.0 on crates.io are empty scaffolds. The harness,
@@ -126,8 +122,6 @@ UBA writes 100,543 and 1,001,418). The results file names it in each entry's `wo
   `"GraduateStudent19"` by lexical form, read by GAR through the `name` columns like any bound
   predicate. This suite reads single triple patterns (HDT, Zarr and Jelly have no join), so
   LUBM's 14 queries are not run here; `tpf/` runs them, and the workload checks their answers.
-- **GAR is typed by the generator's shape map**, `Typing::Assume` with each subject's shape by
-  node (`ShapeMap::Nodes`), because lubm-uba's shapes fix no class: after materialisation a node
-  has several, and `rdf:type` is a set column. `Typing::Validate`, rudof's validator over the same
-  shapes, must type every subject the same way: the two graphs are held byte for byte the same,
-  as for `lubm`.
+- **GAR is typed by the generator's shape map**: each subject labelled with the shape the
+  generator's shape map gives its node, because lubm-uba's shapes fix no class: after
+  materialisation a node has several, and `rdf:type` is a set column.
