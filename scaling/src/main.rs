@@ -6,7 +6,7 @@
 //! ```
 //!
 //! **Writing.** At each scale the triples are generated a university at a time and handed to
-//! `graphar_rdf::write` as a stream, under the caller's shape map by class, so neither the
+//! `graphar_rdf::write` as a stream of subjects, each typed by its class as the generator made it, so neither the
 //! generator nor the writer ever holds the graph's triples. Each write runs in a process of its
 //! own, so its peak resident memory is its own, and two baselines run the same way: the generator
 //! alone, streaming its triples to nowhere, and the triples held at once, as a writer that is
@@ -26,7 +26,7 @@ use std::time::Instant;
 
 use duckdb::Connection;
 use futures::executor::block_on;
-use graphar_rdf::{Options, ShapeMap, Typing, shapes, write};
+use graphar_rdf::{Options, shapes, write};
 use object_store::local::LocalFileSystem;
 use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
@@ -114,8 +114,6 @@ fn child(mode: &str, scale: u32, dir: Option<&str>) {
             std::fs::create_dir_all(dir).expect("the GAR directory");
             let store = LocalFileSystem::new_with_prefix(dir).expect("a store");
             let shapes = shapes::shacl::from_turtle(lubm::SHAPES).expect("the shapes");
-            let by_class = ShapeMap::ByClass;
-            let typing = Typing::Assume(shapes.schema(), &by_class);
             let options = Options {
                 name: "lubm".to_owned(),
                 chunk_size: CHUNK_SIZE,
@@ -123,11 +121,13 @@ fn child(mode: &str, scale: u32, dir: Option<&str>) {
                     .set_compression(Compression::ZSTD(ZstdLevel::default()))
                     .build(),
             };
-            let stream = futures::stream::iter(lubm::universities(scale).flatten().map(Ok));
+            // Each subject typed by its class, as the generator made it, one at a time.
+            let subjects = lubm::subjects(shapes.schema(), lubm::universities(scale).flatten());
+            let stream = futures::stream::iter(subjects.map(Ok));
             block_on(write(
                 &store,
                 &object_store::path::Path::from(""),
-                &typing,
+                &shapes,
                 stream,
                 &options,
             ))
@@ -283,8 +283,8 @@ fn host() -> Value {
     })
 }
 
-/// The graphar this suite pins in its manifest, as `Kanzo-Tech/graphar@<rev>`: the lockfile also
-/// holds the one `lubm` pins for its tables.
+/// The graphar this suite pins in its manifest, as `Kanzo-Tech/graphar@<rev>`; `lubm` pins the
+/// same rev for its tables.
 fn graphar() -> String {
     include_str!("../Cargo.toml")
         .lines()

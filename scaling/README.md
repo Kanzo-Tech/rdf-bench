@@ -12,8 +12,9 @@ cargo run --release -- --scales 1,10,60,240,600 --threads 1,2,4 --runs 3
 The workload is [`lubm`](../workloads/lubm), whose generator hands out one university at a time
 (about 17,000 triples each), so the graph is never held by the generator either.
 
-**Writing.** At each scale the triples stream into `graphar_rdf::write` (graphar `540fe93`, the
-writer that takes a stream grouped by subject) under the caller's shape map by class, in chunks of
+**Writing.** At each scale the triples stream into `graphar_rdf::write` (graphar
+[`v0.1.0-alpha.4`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.4), `8b19600`),
+a stream of subjects, each typed by the shape that fixes its class as the generator made it, in chunks of
 2^16 rows, zstd. Each write runs in a process of its own, so `peak_rss_bytes` is the write's own
 peak resident memory, read from the kernel's `VmHWM`. Beside it, run the same way:
 
