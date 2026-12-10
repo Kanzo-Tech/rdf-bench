@@ -1,0 +1,10 @@
+{
+  "name": "rdf-bench-roundtrip-reader",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@duckdb/node-api": "1.5.5-r.5",
+    "@kanzo-tech/graphar": "0.1.0-alpha.4",
+    "n3": "2.13.12"
+  }
+}

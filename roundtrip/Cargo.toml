@@ -1,7 +1,7 @@
 [package]
 name = "roundtrip"
 version = "0.0.0"
-description = "Write an RDF graph typed by closed shapes as GraphAr through graphar-rdf, with its RML-Core and R2RML mappings, and read it back."
+description = "Write an RDF graph typed by closed shapes as GraphAr through graphar-rdf, with its RML-Core mapping, for the readers run.py runs."
 publish = false
 edition = "2024"
 rust-version = "1.90"
@@ -13,7 +13,7 @@ license = "Apache-2.0"
 [dependencies]
 # The rev whose conformance/rml/run.py this suite runs (rml/run.py), so the writer and the reader
 # of the mapping are one commit.
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "a78f514be23b90cc3b0354bfbc4cfcb20130f981" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "8b196008ef640d278612aec447d9f516469e8747" }
 object_store = { version = "0.14", default-features = false, features = ["fs"] }
 oxrdf = "0.3"
 oxttl = "0.2"

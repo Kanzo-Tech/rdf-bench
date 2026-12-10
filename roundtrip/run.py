@@ -1,20 +1,21 @@
 """The round trip of an RDF graph through GraphAr and its generated RML mapping, over a corpus.
 
     python3 -I roundtrip/run.py [--scales 1,10,60] [--pg DSN] [--rmlmapper JAR] [--out DIR]
+                                [--results FILE]
 
-For each graph of the corpus: write it with graphar-rdf, typed by its closed shapes (`src/main.rs`,
-which also reads it back through graphar-rdf's own reader), then run the graph's mapping.ttl
-(RML-Core) and mapping.r2rml.ttl (R2RML) through Morph-KGC on DuckDB and on PostgreSQL and through
-RMLMapper on PostgreSQL, with graphar's `conformance/rml/run.py` at the rev `Cargo.toml` pins,
-vendored unchanged as `rml/run.py` (its SHA-256 is checked below). Each output is compared with the
-input graph twice, with rdflib's `to_isomorphic`/`graph_diff` (run.py's `compare`):
+For each graph of the corpus: write it with graphar-rdf, typed by its closed shapes (`src/main.rs`),
+read it back with the reference reader, `@kanzo-tech/graphar/rdf` over DuckDB in Node
+(`reader/read.mjs`), and run the graph's mapping.ttl (RML-Core) through Morph-KGC on DuckDB and on
+PostgreSQL and through RMLMapper on PostgreSQL, with graphar's `conformance/rml/run.py` at the rev
+`Cargo.toml` pins, vendored unchanged as `rml/run.py` (its SHA-256 is checked below). Each output is
+compared with the input graph twice, with rdflib's `to_isomorphic`/`graph_diff` (run.py's `compare`):
 
 - `as_written`: only RDF 1.1's identity of a simple literal with its xsd:string twin applied;
 - `canonical`: run.py's `canon` applied to both sides, which also writes an integer or boolean
   literal in its canonical lexical form, the form graphar-rdf stores it in.
 
 The proposition holds for a graph and a run when `canonical` is isomorphic (or every difference is
-a processor defect run.py explains). Writes results/roundtrip.json.
+a processor defect run.py explains). Writes results/roundtrip.json, or `--results`.
 """
 
 import argparse
@@ -33,8 +34,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-RUN_PY_SHA256 = "717cc6a208ed01a7edca045d3051d5cb07143792936b12c31f1b85fe58034d38"
-GRAPHAR_REV = "a78f514be23b90cc3b0354bfbc4cfcb20130f981"
+RUN_PY_SHA256 = "f49d1b053b4401b438440018f822aaca9fe1a2e4b93871c24edc8bb80294a54f"
+# graphar v0.1.0-alpha.4, the release the paper describes.
+GRAPHAR_REV = "8b196008ef640d278612aec447d9f516469e8747"
+GRAPHAR_TAG = "v0.1.0-alpha.4"
 
 
 def load_rml():
@@ -177,7 +180,8 @@ def run_one(item, out, args, writer):
     work = out / name
     w = subprocess.run([str(writer), str(item["shapes"]), str(item["data"]), str(work)],
                        capture_output=True, text=True)
-    entry = {k: (str(v.relative_to(REPO)) if isinstance(v, Path) else v) for k, v in item.items()}
+    entry = {k: (str(v.relative_to(REPO) if v.is_relative_to(REPO) else v) if isinstance(v, Path) else v)
+             for k, v in item.items()}
     if w.returncode != 0:
         entry["error"] = "graphar-rdf write: " + rml.tail(w.stdout + w.stderr)
         return entry
@@ -201,23 +205,25 @@ def run_one(item, out, args, writer):
             entry["load_seconds"]["postgresql"] = time.perf_counter() - t
         con.close()
 
-        def graphar_rdf():
-            CAPTURED["seconds"] = written["read_seconds"]
-            return rml.parse(work / "graphar-rdf.nt", "nt")
+        def reference():
+            """`@kanzo-tech/graphar/rdf`: every triple, `rdf(graph).match()`'s SQL on DuckDB."""
+            nt = tmp / "graphar-rdf.nt"
+            r = subprocess.run(["node", str(HERE / "reader" / "read.mjs"), str(graph), str(nt)],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                raise RuntimeError(rml.tail(r.stdout + r.stderr))
+            CAPTURED["seconds"] = json.loads(r.stdout.strip().splitlines()[-1])["seconds"]
+            return rml.parse(nt, "nt")
 
-        runs = {"graphar-rdf/read": graphar_rdf}
+        runs = {"@kanzo-tech/graphar/rdf": reference}
         runs["morph-kgc/duckdb/rml"] = lambda: rml.morph(graph, tmp, f"duckdb:///{db}", "morph-duckdb")
-        runs["morph-kgc/duckdb/r2rml"] = lambda: rml.morph(graph, tmp, f"duckdb:///{db}", "morph-duckdb-r2rml", True)
         if pgdb:
             p = dict(kv.split("=", 1) for kv in args.pg.split())
             url = (f"postgresql+psycopg2://{p.get('user', 'postgres')}:{p.get('password', '')}"
                    f"@{p.get('host', '127.0.0.1')}:{p.get('port', '5432')}/{pgdb}")
             runs["morph-kgc/postgresql/rml"] = lambda: rml.morph(graph, tmp, url, "morph-pg")
-            runs["morph-kgc/postgresql/r2rml"] = lambda: rml.morph(graph, tmp, url, "morph-pg-r2rml", True)
             if args.rmlmapper:
                 runs["rmlmapper/postgresql/rml"] = lambda: rml.rmlmapper(graph, tmp, args.rmlmapper, args.pg, pgdb)
-                runs["rmlmapper/postgresql/r2rml"] = lambda: rml.rmlmapper_r2rml(
-                    graph, tmp, args.rmlmapper, args.pg, pgdb)
         for run_name, run in runs.items():
             CAPTURED.clear()
             t = time.perf_counter()
@@ -255,7 +261,11 @@ def host():
 
 def versions(args):
     from importlib.metadata import version
-    v = {"graphar-rdf": f"Kanzo-Tech/graphar@{GRAPHAR_REV} (Cargo.lock)",
+    reader = lambda p: json.loads((HERE / "reader" / "node_modules" / p / "package.json").read_text())["version"]
+    v = {"graphar-rdf": f"Kanzo-Tech/graphar {GRAPHAR_TAG} ({GRAPHAR_REV}, Cargo.lock)",
+         "@kanzo-tech/graphar": reader("@kanzo-tech/graphar"),
+         "@duckdb/node-api": reader("@duckdb/node-api"),
+         "node": subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip(),
          "conformance/rml/run.py": f"Kanzo-Tech/graphar@{GRAPHAR_REV}, sha256 {RUN_PY_SHA256}",
          "python": platform.python_version()}
     for p in ("morph-kgc", "rdflib", "duckdb", "duckdb-engine", "psycopg2-binary", "SQLAlchemy", "pandas"):
@@ -274,12 +284,26 @@ def versions(args):
     return v
 
 
+def generated_by(argv):
+    """The command line, without a password, and without the paths (`--out`, `--results`)."""
+    out, skip = [], False
+    for a in argv:
+        if skip:
+            skip = False
+        elif a in ("--out", "--results"):
+            skip = True
+        elif not a.startswith(("--out=", "--results=")):
+            out.append(" ".join(x for x in a.split() if not x.startswith("password=")))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scales", default="1,10,60")
     ap.add_argument("--pg", help="libpq DSN without dbname, e.g. 'host=127.0.0.1 port=5432 user=postgres password=postgres'")
     ap.add_argument("--rmlmapper", help="the RMLMapper jar")
-    ap.add_argument("--out", type=Path, default=HERE / "out")
+    ap.add_argument("--out", type=Path, default=HERE / "out", help="where the graphs are written")
+    ap.add_argument("--results", type=Path, default=REPO / "results" / "roundtrip.json")
     args = ap.parse_args()
     scales = [int(s) for s in args.scales.split(",") if s]
     subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=HERE, check=True)
@@ -287,22 +311,20 @@ def main():
     entries = [run_one(item, args.out, args, writer) for item in corpus(scales, args.out)]
     result = {
         "suite": "roundtrip",
-        "generated_by": "python3 -I roundtrip/run.py " + " ".join(
-            a if "password=" not in a else " ".join(x for x in a.split() if not x.startswith("password="))
-            for a in sys.argv[1:]),
+        "generated_by": "python3 -I roundtrip/run.py " + " ".join(generated_by(sys.argv[1:])),
         "commit": git("rev-parse", "HEAD"),
         "dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
         "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "host": host(),
         "runs": 1,
         "timing": "one run; a processor's seconds are its wall time, without rdflib's parse of its output "
-                  "(graphar-rdf/read: the in-process read alone); write_seconds is graphar-rdf's write in "
+                  "(@kanzo-tech/graphar/rdf: attach, mapping and the query with its rows, without the N-Triples written); write_seconds is graphar-rdf's write in "
                   "process; load_seconds loads the tables into each database",
         "versions": versions(args),
         "workloads": entries,
     }
-    (REPO / "results").mkdir(exist_ok=True)
-    (REPO / "results" / "roundtrip.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    args.results.parent.mkdir(parents=True, exist_ok=True)
+    args.results.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     bad = [(e["workload"], e.get("scale"), n) for e in entries for n, r in e.get("runs", {}).items()
            if not r.get("round_trip")] + [(e["workload"], e.get("scale"), "write") for e in entries if "error" in e]
     print(json.dumps({"not_round_tripped": bad}), file=sys.stderr)

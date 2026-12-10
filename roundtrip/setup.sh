@@ -3,10 +3,11 @@
 #
 #   bash roundtrip/setup.sh
 #
-# Needs Java 17+ (RMLMapper), Python 3.10+, and a PostgreSQL server reachable by the DSN given to
-# run.py (on Ubuntu: `apt-get install postgresql`, `pg_ctlcluster 16 main start`, and a password
-# for the `postgres` role).
+# Needs Java 17+ (RMLMapper), Python 3.10+, Node 22 (the reference reader, reader/), and a
+# PostgreSQL server reachable by the DSN given to run.py (on Ubuntu: `apt-get install postgresql`,
+# `pg_ctlcluster 16 main start`, and a password for the `postgres` role).
 set -euo pipefail
+(cd "$(dirname "$0")/reader" && npm ci --no-audit --no-fund)
 dir=$(dirname "$0")/.tools
 mkdir -p "$dir"
 cd "$dir"
