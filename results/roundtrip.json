@@ -1,9 +1,9 @@
 {
  "suite": "roundtrip",
  "generated_by": "python3 -I roundtrip/run.py --scales 1,10,60 --pg host=127.0.0.1 port=5433 user=postgres --rmlmapper roundtrip/.tools/rmlmapper-8.1.0-r380-all.jar",
- "commit": "c39fc2e642cb5b69fde1e79306419ad2676b27e7",
+ "commit": "1d92fe08fd0e68595e65463407efd6aa34d78a43",
  "dirty": false,
- "date": "2026-12-11T04:36:54Z",
+ "date": "2026-12-11T15:44:57Z",
  "host": {
   "cpu": "Apple M4 Pro",
   "cores": 14,
@@ -13,11 +13,11 @@
  "runs": 1,
  "timing": "one run; a processor's seconds are its wall time, without rdflib's parse of its output (@kanzo-tech/graphar/rdf: attach, mapping and the query with its rows, without the N-Triples written); write_seconds is graphar-rdf's write in process; load_seconds loads the tables into each database",
  "versions": {
-  "graphar-rdf": "Kanzo-Tech/graphar v0.1.0-alpha.4 (8b196008ef640d278612aec447d9f516469e8747, Cargo.lock)",
-  "@kanzo-tech/graphar": "0.1.0-alpha.4",
+  "graphar-rdf": "Kanzo-Tech/graphar v0.1.0-alpha.7 (e59f3763bb4636e4a10e810d4c8fe9d39445a51f, Cargo.lock)",
+  "@kanzo-tech/graphar": "0.1.0-alpha.7",
   "@duckdb/node-api": "1.5.5-r.5",
   "node": "v22.24.0",
-  "conformance/rml/run.py": "Kanzo-Tech/graphar@8b196008ef640d278612aec447d9f516469e8747, sha256 f49d1b053b4401b438440018f822aaca9fe1a2e4b93871c24edc8bb80294a54f",
+  "conformance/rml/run.py": "Kanzo-Tech/graphar@e59f3763bb4636e4a10e810d4c8fe9d39445a51f, sha256 f49d1b053b4401b438440018f822aaca9fe1a2e4b93871c24edc8bb80294a54f",
   "python": "3.13.12",
   "morph-kgc": "2.10.0",
   "rdflib": "7.2.1",
@@ -35,10 +35,11 @@
    "workload": "quijote",
    "shapes": "roundtrip/corpus/quijote.shex",
    "data": "roundtrip/corpus/quijote.ttl",
+   "typing": "roundtrip/corpus/quijote.typing",
    "note": "the paper's running example; must round-trip exactly",
-   "triples": 15,
-   "triples_written": 15,
-   "write_seconds": 0.014810541,
+   "triples": 11,
+   "triples_written": 11,
+   "write_seconds": 0.004514875,
    "vertices": [
     {
      "rows": 2,
@@ -57,8 +58,8 @@
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "triples_read": 15,
-     "seconds": 0.11384670800000003,
+     "triples_read": 11,
+     "seconds": 0.09116233299999998,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -70,8 +71,8 @@
      "round_trip": true
     },
     "morph-kgc/duckdb/rml": {
-     "triples_read": 15,
-     "seconds": 2.3449026660091477,
+     "triples_read": 11,
+     "seconds": 1.2333296660071937,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -83,8 +84,8 @@
      "round_trip": true
     },
     "morph-kgc/postgresql/rml": {
-     "triples_read": 15,
-     "seconds": 0.6063235409965273,
+     "triples_read": 11,
+     "seconds": 0.5887992490024772,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -96,8 +97,8 @@
      "round_trip": true
     },
     "rmlmapper/postgresql/rml": {
-     "triples_read": 15,
-     "seconds": 3.082316957996227,
+     "triples_read": 11,
+     "seconds": 1.288316958991345,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -110,18 +111,19 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.026261541002895683,
-    "postgresql": 0.3404796249960782
+    "duckdb": 0.023097500001313165,
+    "postgresql": 0.1855867090052925
    }
   },
   {
    "workload": "quijote-050",
    "shapes": "roundtrip/corpus/quijote.shex",
    "data": "roundtrip/corpus/quijote-050.ttl",
+   "typing": "roundtrip/corpus/quijote.typing",
    "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms",
-   "triples": 15,
-   "triples_written": 15,
-   "write_seconds": 0.004180958,
+   "triples": 11,
+   "triples_written": 11,
+   "write_seconds": 0.003818417,
    "vertices": [
     {
      "rows": 2,
@@ -140,8 +142,8 @@
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "triples_read": 15,
-     "seconds": 0.023426917000000002,
+     "triples_read": 11,
+     "seconds": 0.023893249999999994,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -163,8 +165,8 @@
      "round_trip": true
     },
     "morph-kgc/duckdb/rml": {
-     "triples_read": 15,
-     "seconds": 0.5408086240058765,
+     "triples_read": 11,
+     "seconds": 0.5620926669944311,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -186,8 +188,8 @@
      "round_trip": true
     },
     "morph-kgc/postgresql/rml": {
-     "triples_read": 15,
-     "seconds": 0.5975900000048568,
+     "triples_read": 11,
+     "seconds": 0.6009550000162562,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -209,8 +211,8 @@
      "round_trip": true
     },
     "rmlmapper/postgresql/rml": {
-     "triples_read": 15,
-     "seconds": 2.835452208018978,
+     "triples_read": 11,
+     "seconds": 1.078835499996785,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -233,324 +235,31 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.010875958003452979,
-    "postgresql": 0.15811983399908058
+    "duckdb": 0.007889041997259483,
+    "postgresql": 0.11442754200834315
    }
   },
   {
-   "workload": "people-shex",
-   "shapes": "roundtrip/corpus/people.shex",
-   "data": "roundtrip/corpus/people.ttl",
-   "note": "graphar-rdf's test fixture (crates/graphar-rdf/tests/data@8b19600), ShEx",
-   "triples": 31,
-   "triples_written": 31,
-   "write_seconds": 0.005649417,
-   "vertices": [
-    {
-     "rows": 1,
-     "type": "Organization"
-    },
-    {
-     "rows": 4,
-     "type": "Person"
-    }
-   ],
-   "edges": [
-    {
-     "edges": 4,
-     "type": "Person_knows_Person"
-    },
-    {
-     "edges": 2,
-     "type": "Person_worksFor_Organization"
-    }
-   ],
-   "runs": {
-    "@kanzo-tech/graphar/rdf": {
-     "triples_read": 31,
-     "seconds": 0.028155084000000004,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "morph-kgc/duckdb/rml": {
-     "triples_read": 31,
-     "seconds": 0.642656915995758,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "morph-kgc/postgresql/rml": {
-     "triples_read": 31,
-     "seconds": 0.6884011679940159,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "rmlmapper/postgresql/rml": {
-     "triples_read": 31,
-     "seconds": 2.785617874993477,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 3,
-      "extra_count": 3,
-      "missing": [
-       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": true,
-      "defects": {
-       "F5": 2
-      },
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ],
-      "extra": [
-       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ]
-     },
-     "round_trip": true
-    }
-   },
-   "load_seconds": {
-    "duckdb": 0.012991625000722706,
-    "postgresql": 0.15802495800016914
-   }
-  },
-  {
-   "workload": "people-shacl",
-   "shapes": "roundtrip/corpus/people.shacl.ttl",
-   "data": "roundtrip/corpus/people.ttl",
-   "note": "graphar-rdf's test fixture (crates/graphar-rdf/tests/data@8b19600), SHACL",
-   "triples": 31,
-   "triples_written": 31,
-   "write_seconds": 0.00581275,
-   "vertices": [
-    {
-     "rows": 1,
-     "type": "Organization"
-    },
-    {
-     "rows": 4,
-     "type": "Person"
-    }
-   ],
-   "edges": [
-    {
-     "edges": 4,
-     "type": "Person_knows_Person"
-    },
-    {
-     "edges": 2,
-     "type": "Person_worksFor_Organization"
-    }
-   ],
-   "runs": {
-    "@kanzo-tech/graphar/rdf": {
-     "triples_read": 31,
-     "seconds": 0.027573625000000008,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "morph-kgc/duckdb/rml": {
-     "triples_read": 31,
-     "seconds": 0.6108409159933217,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "morph-kgc/postgresql/rml": {
-     "triples_read": 31,
-     "seconds": 0.7193630410038168,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
-     },
-     "round_trip": true
-    },
-    "rmlmapper/postgresql/rml": {
-     "triples_read": 31,
-     "seconds": 2.684334083998692,
-     "as_written": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": false,
-      "defects": {},
-      "missing_count": 3,
-      "extra_count": 3,
-      "missing": [
-       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"031\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ],
-      "extra": [
-       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/age> \"31\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-      ]
-     },
-     "canonical": {
-      "isomorphic": false,
-      "rdflib_to_isomorphic": false,
-      "explained": true,
-      "defects": {
-       "F5": 2
-      },
-      "missing_count": 2,
-      "extra_count": 2,
-      "missing": [
-       "<https://example.org/alice> <https://example.org/active> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ],
-      "extra": [
-       "<https://example.org/alice> <https://example.org/active> \"t\"^^<http://www.w3.org/2001/XMLSchema#boolean>",
-       "<https://example.org/bob> <https://example.org/active> \"f\"^^<http://www.w3.org/2001/XMLSchema#boolean>"
-      ]
-     },
-     "round_trip": true
-    }
-   },
-   "load_seconds": {
-    "duckdb": 0.010209667001618072,
-    "postgresql": 0.14459658300620504
-   }
-  },
-  {
-   "workload": "lubm",
+   "workload": "lubm-uba",
    "scale": 1,
-   "shapes": "roundtrip/out/lubm-1/input/shapes.ttl",
-   "data": "roundtrip/out/lubm-1/input/data.nt",
-   "note": "workloads/lubm, SHACL",
-   "triples": 17027,
-   "triples_written": 17027,
-   "write_seconds": 0.014897458,
+   "shapes": "roundtrip/out/lubm-uba-1/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-uba-1/input/data.nt",
+   "typing": "roundtrip/out/lubm-uba-1/input/shape-map.txt",
+   "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
+   "triples": 137931,
+   "triples_written": 137931,
+   "write_seconds": 0.093261833,
    "vertices": [
     {
-     "rows": 300,
+     "rows": 146,
+     "type": "AssistantProfessor"
+    },
+    {
+     "rows": 176,
+     "type": "AssociateProfessor"
+    },
+    {
+     "rows": 828,
      "type": "Course"
     },
     {
@@ -558,56 +267,176 @@
      "type": "Department"
     },
     {
-     "rows": 150,
-     "type": "Professor"
+     "rows": 125,
+     "type": "FullProfessor"
     },
     {
-     "rows": 450,
+     "rows": 799,
+     "type": "GraduateCourse"
+    },
+    {
+     "rows": 1874,
+     "type": "GraduateStudent"
+    },
+    {
+     "rows": 93,
+     "type": "Lecturer"
+    },
+    {
+     "rows": 5999,
      "type": "Publication"
     },
     {
-     "rows": 1200,
-     "type": "Student"
+     "rows": 224,
+     "type": "ResearchGroup"
     },
     {
-     "rows": 1,
+     "rows": 5916,
+     "type": "UndergraduateStudent"
+    },
+    {
+     "rows": 979,
      "type": "University"
     }
    ],
    "edges": [
+    {
+     "edges": 438,
+     "type": "AssistantProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 146,
+     "type": "AssistantProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 146,
+     "type": "AssistantProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 146,
+     "type": "AssistantProfessor_memberOf_Department"
+    },
+    {
+     "edges": 146,
+     "type": "AssistantProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 146,
+     "type": "AssistantProfessor_worksFor_Department"
+    },
+    {
+     "edges": 528,
+     "type": "AssociateProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 176,
+     "type": "AssociateProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 176,
+     "type": "AssociateProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 176,
+     "type": "AssociateProfessor_memberOf_Department"
+    },
+    {
+     "edges": 176,
+     "type": "AssociateProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 176,
+     "type": "AssociateProfessor_worksFor_Department"
+    },
     {
      "edges": 15,
      "type": "Department_subOrganizationOf_University"
     },
     {
-     "edges": 295,
-     "type": "Professor_teacherOf_Course"
+     "edges": 375,
+     "type": "FullProfessor_degreeFrom_University"
     },
     {
-     "edges": 150,
-     "type": "Professor_worksFor_Department"
+     "edges": 125,
+     "type": "FullProfessor_doctoralDegreeFrom_University"
     },
     {
-     "edges": 838,
-     "type": "Publication_publicationAuthor_Professor"
+     "edges": 15,
+     "type": "FullProfessor_headOf_Department"
     },
     {
-     "edges": 1200,
-     "type": "Student_advisor_Professor"
+     "edges": 125,
+     "type": "FullProfessor_mastersDegreeFrom_University"
     },
     {
-     "edges": 1200,
-     "type": "Student_memberOf_Department"
+     "edges": 125,
+     "type": "FullProfessor_memberOf_Department"
     },
     {
-     "edges": 3396,
-     "type": "Student_takesCourse_Course"
+     "edges": 125,
+     "type": "FullProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 125,
+     "type": "FullProfessor_worksFor_Department"
+    },
+    {
+     "edges": 1874,
+     "type": "GraduateStudent_degreeFrom_University"
+    },
+    {
+     "edges": 1874,
+     "type": "GraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 3738,
+     "type": "GraduateStudent_takesCourse_GraduateCourse"
+    },
+    {
+     "edges": 407,
+     "type": "GraduateStudent_teachingAssistantOf_Course"
+    },
+    {
+     "edges": 1874,
+     "type": "GraduateStudent_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 279,
+     "type": "Lecturer_degreeFrom_University"
+    },
+    {
+     "edges": 93,
+     "type": "Lecturer_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 93,
+     "type": "Lecturer_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 93,
+     "type": "Lecturer_memberOf_Department"
+    },
+    {
+     "edges": 93,
+     "type": "Lecturer_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 93,
+     "type": "Lecturer_worksFor_Department"
+    },
+    {
+     "edges": 5916,
+     "type": "UndergraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 17751,
+     "type": "UndergraduateStudent_takesCourse_Course"
     }
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "triples_read": 17027,
-     "seconds": 0.062381417,
+     "triples_read": 137931,
+     "seconds": 0.25959395800000007,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -619,8 +448,8 @@
      "round_trip": true
     },
     "morph-kgc/duckdb/rml": {
-     "triples_read": 17027,
-     "seconds": 0.7833004169951892,
+     "triples_read": 137931,
+     "seconds": 1.5765975009999238,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -632,8 +461,8 @@
      "round_trip": true
     },
     "morph-kgc/postgresql/rml": {
-     "triples_read": 17027,
-     "seconds": 1.059594874997856,
+     "triples_read": 137931,
+     "seconds": 2.3432500420021825,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -645,8 +474,8 @@
      "round_trip": true
     },
     "rmlmapper/postgresql/rml": {
-     "triples_read": 17027,
-     "seconds": 2.9041117500019027,
+     "triples_read": 137931,
+     "seconds": 2.665854708000552,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -659,214 +488,457 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.009944667006493546,
-    "postgresql": 0.4088029170088703
+    "duckdb": 0.029043458998785354,
+    "postgresql": 1.71185466600582
    }
   },
   {
-   "workload": "lubm",
+   "workload": "lubm-uba",
    "scale": 10,
-   "shapes": "roundtrip/out/lubm-10/input/shapes.ttl",
-   "data": "roundtrip/out/lubm-10/input/data.nt",
-   "note": "workloads/lubm, SHACL",
-   "triples": 170442,
-   "triples_written": 170442,
-   "write_seconds": 0.073616583,
+   "shapes": "roundtrip/out/lubm-uba-10/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-uba-10/input/data.nt",
+   "typing": "roundtrip/out/lubm-uba-10/input/shape-map.txt",
+   "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
+   "triples": 1737937,
+   "triples_written": 1737937,
+   "write_seconds": 0.913368584,
    "vertices": [
     {
-     "rows": 3000,
+     "rows": 1822,
+     "type": "AssistantProfessor"
+    },
+    {
+     "rows": 2291,
+     "type": "AssociateProfessor"
+    },
+    {
+     "rows": 10278,
      "type": "Course"
     },
     {
-     "rows": 150,
+     "rows": 189,
      "type": "Department"
     },
     {
-     "rows": 1500,
-     "type": "Professor"
+     "rows": 1602,
+     "type": "FullProfessor"
     },
     {
-     "rows": 4500,
+     "rows": 10194,
+     "type": "GraduateCourse"
+    },
+    {
+     "rows": 24019,
+     "type": "GraduateStudent"
+    },
+    {
+     "rows": 1128,
+     "type": "Lecturer"
+    },
+    {
+     "rows": 76529,
      "type": "Publication"
     },
     {
-     "rows": 12000,
-     "type": "Student"
+     "rows": 2827,
+     "type": "ResearchGroup"
     },
     {
-     "rows": 10,
+     "rows": 75547,
+     "type": "UndergraduateStudent"
+    },
+    {
+     "rows": 1000,
      "type": "University"
     }
    ],
    "edges": [
     {
-     "edges": 150,
+     "edges": 5454,
+     "type": "AssistantProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 1822,
+     "type": "AssistantProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 1822,
+     "type": "AssistantProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 1822,
+     "type": "AssistantProfessor_memberOf_Department"
+    },
+    {
+     "edges": 1822,
+     "type": "AssistantProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 1822,
+     "type": "AssistantProfessor_worksFor_Department"
+    },
+    {
+     "edges": 6869,
+     "type": "AssociateProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 2291,
+     "type": "AssociateProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 2291,
+     "type": "AssociateProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 2291,
+     "type": "AssociateProfessor_memberOf_Department"
+    },
+    {
+     "edges": 2291,
+     "type": "AssociateProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 2291,
+     "type": "AssociateProfessor_worksFor_Department"
+    },
+    {
+     "edges": 189,
      "type": "Department_subOrganizationOf_University"
     },
     {
-     "edges": 2924,
-     "type": "Professor_teacherOf_Course"
+     "edges": 4800,
+     "type": "FullProfessor_degreeFrom_University"
     },
     {
-     "edges": 1500,
-     "type": "Professor_worksFor_Department"
+     "edges": 1602,
+     "type": "FullProfessor_doctoralDegreeFrom_University"
     },
     {
-     "edges": 8408,
-     "type": "Publication_publicationAuthor_Professor"
+     "edges": 189,
+     "type": "FullProfessor_headOf_Department"
     },
     {
-     "edges": 12000,
-     "type": "Student_advisor_Professor"
+     "edges": 1602,
+     "type": "FullProfessor_mastersDegreeFrom_University"
     },
     {
-     "edges": 12000,
-     "type": "Student_memberOf_Department"
+     "edges": 1602,
+     "type": "FullProfessor_memberOf_Department"
     },
     {
-     "edges": 34130,
-     "type": "Student_takesCourse_Course"
+     "edges": 1602,
+     "type": "FullProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 1602,
+     "type": "FullProfessor_worksFor_Department"
+    },
+    {
+     "edges": 24019,
+     "type": "GraduateStudent_degreeFrom_University"
+    },
+    {
+     "edges": 24019,
+     "type": "GraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 47696,
+     "type": "GraduateStudent_takesCourse_GraduateCourse"
+    },
+    {
+     "edges": 5294,
+     "type": "GraduateStudent_teachingAssistantOf_Course"
+    },
+    {
+     "edges": 24019,
+     "type": "GraduateStudent_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 3376,
+     "type": "Lecturer_degreeFrom_University"
+    },
+    {
+     "edges": 1128,
+     "type": "Lecturer_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 1128,
+     "type": "Lecturer_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 1128,
+     "type": "Lecturer_memberOf_Department"
+    },
+    {
+     "edges": 1128,
+     "type": "Lecturer_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 1128,
+     "type": "Lecturer_worksFor_Department"
+    },
+    {
+     "edges": 75547,
+     "type": "UndergraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 227003,
+     "type": "UndergraduateStudent_takesCourse_Course"
     }
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "triples_read": 170442,
-     "seconds": 0.244173916,
+     "triples_read": 1737937,
+     "seconds": 2.5352507079999995,
      "as_written": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "round_trip": true
     },
     "morph-kgc/duckdb/rml": {
-     "triples_read": 170442,
-     "seconds": 1.104557124999701,
+     "triples_read": 1737937,
+     "seconds": 6.640685666978243,
      "as_written": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "round_trip": true
     },
     "morph-kgc/postgresql/rml": {
-     "triples_read": 170442,
-     "seconds": 1.3203273330145748,
+     "triples_read": 1737937,
+     "seconds": 7.571997584003839,
      "as_written": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "round_trip": true
     },
     "rmlmapper/postgresql/rml": {
-     "triples_read": 170442,
-     "seconds": 3.6687109579943353,
+     "triples_read": 1737937,
+     "seconds": 11.77570879200357,
      "as_written": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "canonical": {
-      "isomorphic": true,
-      "rdflib_to_isomorphic": true
+      "isomorphic": true
      },
      "round_trip": true
     }
    },
    "load_seconds": {
-    "duckdb": 0.01521175001107622,
-    "postgresql": 2.7114142079954036
+    "duckdb": 0.29286133400455583,
+    "postgresql": 20.43619366599887
    }
   },
   {
-   "workload": "lubm",
+   "workload": "lubm-uba",
    "scale": 60,
-   "shapes": "roundtrip/out/lubm-60/input/shapes.ttl",
-   "data": "roundtrip/out/lubm-60/input/data.nt",
-   "note": "workloads/lubm, SHACL",
-   "triples": 1022466,
-   "triples_written": 1022466,
-   "write_seconds": 0.413768458,
+   "shapes": "roundtrip/out/lubm-uba-60/input/shapes.ttl",
+   "data": "roundtrip/out/lubm-uba-60/input/data.nt",
+   "typing": "roundtrip/out/lubm-uba-60/input/shape-map.txt",
+   "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
+   "triples": 10928433,
+   "triples_written": 10928433,
+   "write_seconds": 5.834266833,
    "vertices": [
     {
-     "rows": 18000,
+     "rows": 11459,
+     "type": "AssistantProfessor"
+    },
+    {
+     "rows": 14375,
+     "type": "AssociateProfessor"
+    },
+    {
+     "rows": 65046,
      "type": "Course"
     },
     {
-     "rows": 900,
+     "rows": 1201,
      "type": "Department"
     },
     {
-     "rows": 9000,
-     "type": "Professor"
+     "rows": 10246,
+     "type": "FullProfessor"
     },
     {
-     "rows": 27000,
+     "rows": 64961,
+     "type": "GraduateCourse"
+    },
+    {
+     "rows": 151638,
+     "type": "GraduateStudent"
+    },
+    {
+     "rows": 7204,
+     "type": "Lecturer"
+    },
+    {
+     "rows": 483964,
      "type": "Publication"
     },
     {
-     "rows": 72000,
-     "type": "Student"
+     "rows": 17962,
+     "type": "ResearchGroup"
     },
     {
-     "rows": 60,
+     "rows": 473408,
+     "type": "UndergraduateStudent"
+    },
+    {
+     "rows": 1000,
      "type": "University"
     }
    ],
    "edges": [
     {
-     "edges": 900,
+     "edges": 34341,
+     "type": "AssistantProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 11459,
+     "type": "AssistantProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 11459,
+     "type": "AssistantProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 11459,
+     "type": "AssistantProfessor_memberOf_Department"
+    },
+    {
+     "edges": 11459,
+     "type": "AssistantProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 11459,
+     "type": "AssistantProfessor_worksFor_Department"
+    },
+    {
+     "edges": 43081,
+     "type": "AssociateProfessor_degreeFrom_University"
+    },
+    {
+     "edges": 14375,
+     "type": "AssociateProfessor_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 14375,
+     "type": "AssociateProfessor_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 14375,
+     "type": "AssociateProfessor_memberOf_Department"
+    },
+    {
+     "edges": 14375,
+     "type": "AssociateProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 14375,
+     "type": "AssociateProfessor_worksFor_Department"
+    },
+    {
+     "edges": 1201,
      "type": "Department_subOrganizationOf_University"
     },
     {
-     "edges": 17542,
-     "type": "Professor_teacherOf_Course"
+     "edges": 30707,
+     "type": "FullProfessor_degreeFrom_University"
     },
     {
-     "edges": 9000,
-     "type": "Professor_worksFor_Department"
+     "edges": 10246,
+     "type": "FullProfessor_doctoralDegreeFrom_University"
     },
     {
-     "edges": 50425,
-     "type": "Publication_publicationAuthor_Professor"
+     "edges": 1201,
+     "type": "FullProfessor_headOf_Department"
     },
     {
-     "edges": 72000,
-     "type": "Student_advisor_Professor"
+     "edges": 10246,
+     "type": "FullProfessor_mastersDegreeFrom_University"
     },
     {
-     "edges": 72000,
-     "type": "Student_memberOf_Department"
+     "edges": 10246,
+     "type": "FullProfessor_memberOf_Department"
     },
     {
-     "edges": 204619,
-     "type": "Student_takesCourse_Course"
+     "edges": 10246,
+     "type": "FullProfessor_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 10246,
+     "type": "FullProfessor_worksFor_Department"
+    },
+    {
+     "edges": 151638,
+     "type": "GraduateStudent_degreeFrom_University"
+    },
+    {
+     "edges": 151638,
+     "type": "GraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 303574,
+     "type": "GraduateStudent_takesCourse_GraduateCourse"
+    },
+    {
+     "edges": 33629,
+     "type": "GraduateStudent_teachingAssistantOf_Course"
+    },
+    {
+     "edges": 151638,
+     "type": "GraduateStudent_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 21573,
+     "type": "Lecturer_degreeFrom_University"
+    },
+    {
+     "edges": 7204,
+     "type": "Lecturer_doctoralDegreeFrom_University"
+    },
+    {
+     "edges": 7204,
+     "type": "Lecturer_mastersDegreeFrom_University"
+    },
+    {
+     "edges": 7204,
+     "type": "Lecturer_memberOf_Department"
+    },
+    {
+     "edges": 7204,
+     "type": "Lecturer_undergraduateDegreeFrom_University"
+    },
+    {
+     "edges": 7204,
+     "type": "Lecturer_worksFor_Department"
+    },
+    {
+     "edges": 473408,
+     "type": "UndergraduateStudent_memberOf_Department"
+    },
+    {
+     "edges": 1420260,
+     "type": "UndergraduateStudent_takesCourse_Course"
     }
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "triples_read": 1022466,
-     "seconds": 1.2463307920000002,
-     "as_written": {
-      "isomorphic": true
-     },
-     "canonical": {
-      "isomorphic": true
-     },
-     "round_trip": true
+     "error": "31: 0x10090a4fc uv__async_io [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n32: 0x100919604 uv__io_poll [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n33: 0x10090ac50 uv_run [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n34: 0x10360a100 node::SpinEventLoopInternal(node::Environment*) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n35: 0x1037211a8 node::NodeMainInstance::Run(node::ExitCode*, node::Environment*) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n36: 0x103720f20 node::NodeMainInstance::Run() [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n37: 0x103699d7c node::Start(int, char**) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n38: 0x186635d54 start [/usr/lib/dyld]",
+     "seconds": 17.936284209004953
     },
     "morph-kgc/duckdb/rml": {
-     "triples_read": 1022466,
-     "seconds": 3.2590190829796484,
+     "triples_read": 10928433,
+     "seconds": 41.711411958996905,
      "as_written": {
       "isomorphic": true
      },
@@ -876,8 +948,8 @@
      "round_trip": true
     },
     "morph-kgc/postgresql/rml": {
-     "triples_read": 1022466,
-     "seconds": 4.085580041995854,
+     "triples_read": 10928433,
+     "seconds": 44.531016292006825,
      "as_written": {
       "isomorphic": true
      },
@@ -887,8 +959,8 @@
      "round_trip": true
     },
     "rmlmapper/postgresql/rml": {
-     "triples_read": 1022466,
-     "seconds": 6.1342795429955,
+     "triples_read": 10928433,
+     "seconds": 65.92101412500779,
      "as_written": {
       "isomorphic": true
      },
@@ -899,8 +971,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.10608899999351706,
-    "postgresql": 15.810192875011126
+    "duckdb": 1.3418974170053843,
+    "postgresql": 126.87806212500436
    }
   }
  ]
