@@ -6,20 +6,16 @@ measured figure from that file and from nowhere else:
 
 ```sh
 mvn -B -q -f jelly/pom.xml package
-cargo run --release -- --scales 1,10,60 --runs 5
+cargo run --release -- --workload lubm-uba --scales 1,10,60 --runs 5
 ```
 
 The first line builds the Jelly harness (Java 21 and Maven), which the second runs. The workload is
-[`lubm`](../workloads/lubm) unless `--workload lubm-uba` names LUBM itself
-([below](#lubm-uba)):
-
-```sh
-cargo run --release -- --workload lubm-uba --scales 1,8 --runs 5 --out ../results/formats-lubm-uba.json
-```
+LUBM itself, [`lubm-uba`](../workloads/lubm-uba) ([below](#lubm-uba)), at 1, 10 and 60
+universities; `--workload lubm` runs the generator in LUBM's shape with typed literals instead.
 
 GAR is written by graphar-rdf at
-[`v0.1.0-alpha.4`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.4)
-(`8b19600`, by git rev), the release the paper describes; the results file names it in
+[`v0.1.0-alpha.7`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.7)
+(`e59f376`, by git rev), the release the paper describes; the results file names it in
 `versions.graphar`.
 
 The file has the shape the [repository README](../README.md#results) gives; each entry of
@@ -62,7 +58,7 @@ the number of triples (or subjects, for the date range) each returns:
 
 graphar-rdf's writer assumes the producer's typing: it takes each subject with the label of the
 shape it was made for, and checks only what placing a triple checks (columns, datatypes,
-cardinalities, references, the class a shape fixes); v0.1.0-alpha.4 has no validator. Here the
+cardinalities, references, the class a shape fixes); v0.1.0-alpha.7 has no validator. Here the
 producer is the workload's generator: for `lubm` each subject is labelled with the shape that fixes
 the class of its `rdf:type`, the subjects in IRI order, and the labelling is done once, outside
 `write_seconds.gar`.
@@ -90,7 +86,7 @@ VP registers only the tables its query names, each from its one file, like SPO.
 Every layout must return the same count for every access, locally and remotely, and the whole
 graph from SPO, VP and GAR must be the triples written, or the run fails; and GAR's triples, read
 through the mapping's triples maps, must be exactly SPO's as a set of `(subject, predicate, object)`
-texts. (v0.1.0-alpha.4 has no reader in Rust; `roundtrip/` reads every graph back through the
+texts. (v0.1.0-alpha.7 has no reader in Rust; `roundtrip/` reads every graph back through the
 reference reader, `@kanzo-tech/graphar/rdf`, and the RML processors.)
 
 Jelly is written and read by its reference implementation, Jelly-JVM, because no Rust one exists:
@@ -105,14 +101,17 @@ against the other layouts' Rust; its size and its requests depend on no runtime.
 ZarrDF itself is not run: at its only commit (`f4652c4`) it chunks the triples in input order
 rather than by term id, stores the subject and predicate ids in every array, and offsets the rows
 of every term past the 10,000th, so a lookup returns another term's triples or `ChunkNotFound`.
-`src/zarr.rs` writes the layout it describes with those three corrected.
+`src/zarr.rs` writes the layout it describes with those three corrected. It encodes the store in
+memory and writes its keys as plain files, as every other layout is written: zarrs'
+`FilesystemStore` syncs each file before it returns, a cost no other writer here pays (on macOS an
+`F_FULLFSYNC` per chunk, which made Zarr's write at `lubm` 60 take 2,232 s).
 
 ## lubm-uba
 
 `--workload lubm-uba` runs the suite on [`workloads/lubm-uba`](../workloads/lubm-uba): the data of
 LUBM's generator UBA 1.7, with the entailments its 14 queries need materialised, at a number of
-universities (`--scales 1,8` is LUBM(1,0) and LUBM(8,0): 137,931 and 1,367,700 triples, of which
-UBA writes 100,543 and 1,001,418). The results file names it in each entry's `workload`, with
+universities (`--scales 1,10,60` is LUBM(1,0), LUBM(10,0) and LUBM(60,0); at one university 137,931
+triples, of which UBA writes 100,543). The results file names it in each entry's `workload`, with
 `triples_generated` the triples UBA wrote. What changes:
 
 - **The accesses are the six of `lubm`, re-expressed over UBA's data** (its `queries.json`): the

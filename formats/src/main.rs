@@ -2,7 +2,7 @@
 //! `results/formats.json`, the file the paper's `numbers.tex` copies from and from nowhere else:
 //!
 //! ```sh
-//! cargo run --release -- [--workload lubm|lubm-uba] [--scales 1,10,60] [--runs 5] [--work DIR] [--out ../results/formats.json]
+//! cargo run --release -- [--workload lubm-uba|lubm] [--scales 1,10,60] [--runs 5] [--work DIR] [--out ../results/formats.json]
 //! ```
 //!
 //! For each scale of the workload ([`workload`]: the synthetic `lubm`, or LUBM as UBA generates it
@@ -46,7 +46,7 @@ struct Args {
 
 fn args() -> Args {
     let mut a = Args {
-        workload: Workload::Lubm,
+        workload: Workload::LubmUba,
         scales: vec![1, 10, 60],
         runs: 5,
         work: std::env::temp_dir().join("rdf-bench-formats"),

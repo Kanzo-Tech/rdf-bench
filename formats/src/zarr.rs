@@ -22,7 +22,8 @@ use zarrs::array::{Array, ArrayBuilder, DataType, codec};
 use zarrs::filesystem::FilesystemStore;
 use zarrs::group::{Group, GroupBuilder};
 use zarrs::metadata::v3::MetadataV3;
-use zarrs::storage::ReadableStorageTraits;
+use zarrs::storage::store::MemoryStore;
+use zarrs::storage::{ListableStorageTraits, ReadableStorageTraits};
 
 /// The three arrays, by the component they are sorted on.
 pub const ARRAYS: [&str; 3] = ["subject", "predicate", "object"];
@@ -46,10 +47,12 @@ fn subject(s: &NamedOrBlankNode) -> String {
     term(&Term::from(s.clone()))
 }
 
-/// Writes `triples` under `dir`.
+/// Writes `triples` under `dir`. The store is encoded in memory and its keys written as plain files,
+/// as every other layout here is: zarrs' `FilesystemStore` syncs each file before it returns, a
+/// cost no other writer pays (on macOS an `F_FULLFSYNC` per chunk, 2,232 s of a 1M-triple write).
 pub fn write(dir: &Path, triples: &[Triple]) {
     let _ = std::fs::remove_dir_all(dir);
-    let store = Arc::new(FilesystemStore::new(dir).expect("a Zarr store"));
+    let store = Arc::new(MemoryStore::new());
     let rows: Vec<[String; 3]> = triples
         .iter()
         .map(|t| {
@@ -136,6 +139,12 @@ pub fn write(dir: &Path, triples: &[Triple]) {
                 .store_chunk_elements(&[chunk as u64, 0], &elements)
                 .expect("a chunk");
         }
+    }
+    for key in store.list().expect("the keys") {
+        let path = dir.join(key.as_str());
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("a directory");
+        let bytes = store.get(&key).expect("a value").expect("a listed key");
+        std::fs::write(path, &bytes).expect("a file");
     }
 }
 
