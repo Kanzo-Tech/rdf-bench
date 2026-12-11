@@ -103,8 +103,9 @@ rather than by term id, stores the subject and predicate ids in every array, and
 of every term past the 10,000th, so a lookup returns another term's triples or `ChunkNotFound`.
 `src/zarr.rs` writes the layout it describes with those three corrected. It encodes the store in
 memory and writes its keys as plain files, as every other layout is written: zarrs'
-`FilesystemStore` syncs each file before it returns, a cost no other writer here pays (on macOS an
-`F_FULLFSYNC` per chunk, which made Zarr's write at `lubm` 60 take 2,232 s).
+`FilesystemStore` syncs each file before it returns (on macOS an `F_FULLFSYNC`), which no other
+writer here does. Zarr writes one file per term, so its write time is mostly that of creating
+files: 37,420 at one university.
 
 ## lubm-uba
 

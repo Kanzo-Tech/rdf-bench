@@ -48,8 +48,8 @@ fn subject(s: &NamedOrBlankNode) -> String {
 }
 
 /// Writes `triples` under `dir`. The store is encoded in memory and its keys written as plain files,
-/// as every other layout here is: zarrs' `FilesystemStore` syncs each file before it returns, a
-/// cost no other writer pays (on macOS an `F_FULLFSYNC` per chunk, 2,232 s of a 1M-triple write).
+/// as every other layout here is: zarrs' `FilesystemStore` syncs each file before it returns (on
+/// macOS an `F_FULLFSYNC`), which no other writer does.
 pub fn write(dir: &Path, triples: &[Triple]) {
     let _ = std::fs::remove_dir_all(dir);
     let store = Arc::new(MemoryStore::new());
