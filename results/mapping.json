@@ -1,43 +1,35 @@
 {
   "suite": "mapping",
-  "generated_by": "mapping/run.py --tools /tmp/aud/tools --workloads gtfs --sizes 1 --repeat 3 --engines fossil,morph-kgc,morph-kgc-1p,sdm-rdfizer && mapping/run.py --tools /tmp/aud/tools --workloads gtfs --sizes 1 --repeat 1 --timeout 5400 --engines fossil,rmlmapper --out mapping/.work/results-rmlmapper",
-  "commit": "1be0920e8ae9fffb020198948916e3412ea7821d",
+  "generated_by": "mapping/run.py --tools mapping/.tools --workloads gtfs --sizes 1,5,10 --repeat 5 --engines fossil,morph-kgc,morph-kgc-1p,sdm-rdfizer --out mapping/results/gtfs",
+  "commit": "4b3db231026b062fece5e390c29f3eee3ae8919c",
   "dirty": false,
-  "date": "2026-12-10T01:01:52Z",
+  "date": "2026-12-11T05:58:18Z",
   "runs_recorded": [
     {
-      "command": "mapping/run.py --tools /tmp/aud/tools --workloads gtfs --sizes 1 --repeat 3 --engines fossil,morph-kgc,morph-kgc-1p,sdm-rdfizer",
-      "commit": "1be0920e8ae9fffb020198948916e3412ea7821d",
+      "command": "mapping/run.py --tools mapping/.tools --workloads gtfs --sizes 1,5,10 --repeat 5 --engines fossil,morph-kgc,morph-kgc-1p,sdm-rdfizer --out mapping/results/gtfs",
+      "commit": "4b3db231026b062fece5e390c29f3eee3ae8919c",
       "dirty": false,
-      "date": "2026-12-10T01:01:52Z",
-      "repeat": 3,
+      "date": "2026-12-11T05:58:18Z",
+      "repeat": 5,
       "timeout_s": 1800
-    },
-    {
-      "command": "mapping/run.py --tools /tmp/aud/tools --workloads gtfs --sizes 1 --repeat 1 --timeout 5400 --engines fossil,rmlmapper --out mapping/.work/results-rmlmapper",
-      "commit": "1be0920e8ae9fffb020198948916e3412ea7821d",
-      "dirty": false,
-      "date": "2026-12-10T01:03:09Z",
-      "repeat": 1,
-      "timeout_s": 5400.0
     }
   ],
   "host": {
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-    "cores": 4,
-    "memory_gib": 15.7,
-    "os": "Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39"
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "memory_gib": 48.0,
+    "os": "Darwin-25.2.0-arm64-arm-64bit-Mach-O"
   },
-  "runs": 3,
-  "timing": "median over the runs that exited 0, with the wall time of any that timed out; wall and CPU time of the whole process tree",
+  "runs": 5,
+  "timing": "median over the runs that exited 0, with the wall time of any that timed out; wall and CPU time of the whole process tree; `each` lists every run that exited 0, in order",
   "versions": {
-    "fossil": "9e368b36051512b351f4db5fb59e847fc59d71ef",
+    "fossil": "a0f4ad414bfca821e9c254b7775b19978fde9250",
     "rmlmapper": "rmlmapper-8.1.0-r380-all.jar",
     "java": "openjdk version \"21.0.13.1\" 2026-11-17",
     "java_xmx": "8g",
     "morph_kgc": "2.10.0",
     "sdm_rdfizer": "4.7.5.15.4.1",
-    "python": "Python 3.13.18"
+    "python": "Python 3.13.12"
   },
   "workloads": [
     {
@@ -46,47 +38,159 @@
       "input_bytes": 3254701,
       "engines": {
         "fossil": {
-          "runs": 4,
-          "wall_s": 2.2965,
-          "cpu_s": 4.3245000000000005,
-          "rss_mb": 492.5,
-          "tree_rss_mb": 492.8,
-          "out_bytes": 75438683.0,
-          "compile_ms": 256.724,
-          "run_ms": 2044.2579999999998,
-          "triples": 394675.0
+          "runs": 5,
+          "wall_s": 1.742,
+          "cpu_s": 3.887,
+          "rss_mb": 1040,
+          "tree_rss_mb": 1040,
+          "out_bytes": 75438683,
+          "compile_ms": 104.359,
+          "run_ms": 1622.088,
+          "triples": 394675,
+          "each": {
+            "wall_s": [
+              2.729,
+              1.737,
+              1.745,
+              1.742,
+              1.741
+            ],
+            "cpu_s": [
+              3.896,
+              3.862,
+              3.89,
+              3.887,
+              3.835
+            ],
+            "rss_mb": [
+              1042.5,
+              1040,
+              1044.6,
+              1022.7,
+              1011.4
+            ],
+            "tree_rss_mb": [
+              1042.5,
+              1040,
+              1044.6,
+              1022.7,
+              1011.4
+            ]
+          }
         },
         "morph-kgc": {
-          "runs": 3,
-          "wall_s": 3.883,
-          "cpu_s": 5.347,
-          "rss_mb": 150.7,
-          "tree_rss_mb": 980.9,
-          "out_bytes": 71732635
+          "runs": 5,
+          "wall_s": 2.576,
+          "cpu_s": 15.623,
+          "rss_mb": 188,
+          "tree_rss_mb": 3624.9,
+          "out_bytes": 71732635,
+          "each": {
+            "wall_s": [
+              4.013,
+              2.576,
+              2.576,
+              2.563,
+              2.598
+            ],
+            "cpu_s": [
+              16.335,
+              15.656,
+              15.562,
+              15.602,
+              15.623
+            ],
+            "rss_mb": [
+              186,
+              188.8,
+              188,
+              188.1,
+              187.5
+            ],
+            "tree_rss_mb": [
+              3691.7,
+              3624.9,
+              3597.6,
+              3690.8,
+              3584.9
+            ]
+          }
         },
         "morph-kgc-1p": {
-          "runs": 3,
-          "wall_s": 4.927,
-          "cpu_s": 5.171,
-          "rss_mb": 202.4,
-          "tree_rss_mb": 202.4,
-          "out_bytes": 71732635
+          "runs": 5,
+          "wall_s": 2.151,
+          "cpu_s": 2.145,
+          "rss_mb": 212.3,
+          "tree_rss_mb": 212.3,
+          "out_bytes": 71732635,
+          "each": {
+            "wall_s": [
+              2.147,
+              2.155,
+              2.139,
+              2.164,
+              2.151
+            ],
+            "cpu_s": [
+              2.135,
+              2.137,
+              2.145,
+              2.171,
+              2.153
+            ],
+            "rss_mb": [
+              211.9,
+              223.1,
+              211.4,
+              212.3,
+              213.9
+            ],
+            "tree_rss_mb": [
+              211.9,
+              223.1,
+              211.4,
+              212.3,
+              213.9
+            ]
+          }
         },
         "sdm-rdfizer": {
-          "runs": 3,
-          "wall_s": 6.468,
-          "cpu_s": 6.358,
-          "rss_mb": 180.8,
-          "tree_rss_mb": 180.8,
-          "out_bytes": 71337960
-        },
-        "rmlmapper": {
-          "runs": 1,
-          "wall_s": 1764.8,
-          "cpu_s": 1775.631,
-          "rss_mb": 1990.1,
-          "tree_rss_mb": 1990.5,
-          "out_bytes": 71732635
+          "runs": 5,
+          "wall_s": 2.985,
+          "cpu_s": 2.971,
+          "rss_mb": 195.8,
+          "tree_rss_mb": 195.8,
+          "out_bytes": 71337960,
+          "each": {
+            "wall_s": [
+              3.367,
+              2.985,
+              2.978,
+              2.98,
+              3.042
+            ],
+            "cpu_s": [
+              3.141,
+              2.962,
+              2.968,
+              2.971,
+              3.029
+            ],
+            "rss_mb": [
+              251,
+              195.8,
+              198.4,
+              191.8,
+              191.9
+            ],
+            "tree_rss_mb": [
+              251,
+              195.8,
+              198.4,
+              191.8,
+              191.9
+            ]
+          }
         }
       },
       "triples": 394675,
@@ -333,85 +437,820 @@
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"3.3528E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
             }
           }
+        }
+      }
+    },
+    {
+      "workload": "gtfs",
+      "size": 5,
+      "input_bytes": 16966133,
+      "engines": {
+        "fossil": {
+          "runs": 5,
+          "wall_s": 4.737,
+          "cpu_s": 13.058,
+          "rss_mb": 2296.5,
+          "tree_rss_mb": 2296.5,
+          "out_bytes": 377888924,
+          "compile_ms": 170.389,
+          "run_ms": 4544.058,
+          "triples": 1973375,
+          "each": {
+            "wall_s": [
+              4.812,
+              4.713,
+              4.738,
+              4.729,
+              4.737
+            ],
+            "cpu_s": [
+              13.058,
+              13.01,
+              13.172,
+              13.078,
+              13.057
+            ],
+            "rss_mb": [
+              2278.6,
+              2292.7,
+              2300.6,
+              2300.3,
+              2296.5
+            ],
+            "tree_rss_mb": [
+              2278.6,
+              2292.7,
+              2300.6,
+              2300.3,
+              2296.5
+            ]
+          }
         },
-        "rmlmapper": {
-          "triples": 394675,
+        "morph-kgc": {
+          "runs": 5,
+          "wall_s": 3.152,
+          "cpu_s": 18.971,
+          "rss_mb": 462.1,
+          "tree_rss_mb": 4633.3,
+          "out_bytes": 359359423,
+          "each": {
+            "wall_s": [
+              3.184,
+              3.152,
+              3.158,
+              3.146,
+              3.146
+            ],
+            "cpu_s": [
+              19.141,
+              18.916,
+              18.959,
+              18.99,
+              18.971
+            ],
+            "rss_mb": [
+              462,
+              461.6,
+              462.1,
+              463.2,
+              464.5
+            ],
+            "tree_rss_mb": [
+              4746.1,
+              4588.4,
+              4601.5,
+              4915.2,
+              4633.3
+            ]
+          }
+        },
+        "morph-kgc-1p": {
+          "runs": 5,
+          "wall_s": 4.725,
+          "cpu_s": 4.716,
+          "rss_mb": 605.1,
+          "tree_rss_mb": 605.1,
+          "out_bytes": 359359423,
+          "each": {
+            "wall_s": [
+              4.821,
+              4.681,
+              4.725,
+              4.723,
+              4.73
+            ],
+            "cpu_s": [
+              4.706,
+              4.67,
+              4.721,
+              4.716,
+              4.721
+            ],
+            "rss_mb": [
+              603.2,
+              605.7,
+              602.1,
+              610.8,
+              605.1
+            ],
+            "tree_rss_mb": [
+              603.2,
+              605.7,
+              602.1,
+              610.8,
+              605.1
+            ]
+          }
+        },
+        "sdm-rdfizer": {
+          "runs": 5,
+          "wall_s": 11.717,
+          "cpu_s": 11.686,
+          "rss_mb": 545.3,
+          "tree_rss_mb": 545.3,
+          "out_bytes": 357386048,
+          "each": {
+            "wall_s": [
+              11.588,
+              11.636,
+              11.717,
+              11.741,
+              11.771
+            ],
+            "cpu_s": [
+              11.541,
+              11.589,
+              11.686,
+              11.706,
+              11.738
+            ],
+            "rss_mb": [
+              543.2,
+              552.6,
+              543.5,
+              545.3,
+              552.6
+            ],
+            "tree_rss_mb": [
+              543.2,
+              552.6,
+              543.5,
+              545.3,
+              552.6
+            ]
+          }
+        }
+      },
+      "triples": 1973375,
+      "equivalence": {
+        "morph-kgc-1p": {
+          "triples": 1973375,
           "same_terms": false,
           "same_values": true,
-          "only_fossil": 181468,
-          "only_engine": 181468,
+          "only_fossil": 907340,
+          "only_engine": 907340,
           "by_predicate": {
             "<http://vocab.gtfs.org/terms#dateAddition>": {
-              "engine": 70,
+              "engine": 350,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 70,
+              "fossil": 350,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#distanceTraveled>": {
-              "engine": 60904,
-              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://vocab.gtfs.org/terms#distanceTraveled> \"34916\"^^<http://www.w3.org/2001/XMLSchema#double> .",
-              "fossil": 60904,
-              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://vocab.gtfs.org/terms#distanceTraveled> \"3.4916E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+              "engine": 304520,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"79680\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 304520,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"7.968E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
             },
             "<http://vocab.gtfs.org/terms#exactTimes>": {
-              "engine": 855,
-              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000008> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 855,
-              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000008> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+              "engine": 4275,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 4275,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#friday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#monday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#saturday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#sunday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#thursday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#tuesday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://vocab.gtfs.org/terms#wednesday>": {
-              "engine": 5,
+              "engine": 25,
               "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
-              "fossil": 5,
+              "fossil": 25,
               "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
             },
             "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
-              "engine": 59802,
-              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"33568\"^^<http://www.w3.org/2001/XMLSchema#double> .",
-              "fossil": 59802,
-              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"3.3568E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"150448\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"1.50448E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
             },
             "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
-              "engine": 59802,
-              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"33528\"^^<http://www.w3.org/2001/XMLSchema#double> .",
-              "fossil": 59802,
-              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000016> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"3.3528E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"150408\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"1.50408E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            }
+          }
+        },
+        "morph-kgc": {
+          "triples": 1973375,
+          "same_terms": false,
+          "same_values": true,
+          "only_fossil": 907340,
+          "only_engine": 907340,
+          "by_predicate": {
+            "<http://vocab.gtfs.org/terms#dateAddition>": {
+              "engine": 350,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 350,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#distanceTraveled>": {
+              "engine": 304520,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"79680\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 304520,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"7.968E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://vocab.gtfs.org/terms#exactTimes>": {
+              "engine": 4275,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 4275,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#friday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#monday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#saturday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#sunday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#thursday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#tuesday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#wednesday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"150448\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"1.50448E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"150408\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"1.50408E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            }
+          }
+        },
+        "sdm-rdfizer": {
+          "triples": 1973375,
+          "same_terms": false,
+          "same_values": true,
+          "only_fossil": 907340,
+          "only_engine": 907340,
+          "by_predicate": {
+            "<http://vocab.gtfs.org/terms#dateAddition>": {
+              "engine": 350,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 350,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#distanceTraveled>": {
+              "engine": 304520,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"79680\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 304520,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://vocab.gtfs.org/terms#distanceTraveled> \"7.968E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://vocab.gtfs.org/terms#exactTimes>": {
+              "engine": 4275,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 4275,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-0000000000000000001e> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#friday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#monday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#saturday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#sunday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#thursday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#tuesday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#wednesday>": {
+              "engine": 25,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"1\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 25,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"150448\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"1.50448E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
+              "engine": 299010,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"150408\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 299010,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000115> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"1.50408E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            }
+          }
+        }
+      }
+    },
+    {
+      "workload": "gtfs",
+      "size": 10,
+      "input_bytes": 34362831,
+      "engines": {
+        "fossil": {
+          "runs": 5,
+          "wall_s": 6.763,
+          "cpu_s": 24.871,
+          "rss_mb": 3896.7,
+          "tree_rss_mb": 3896.7,
+          "out_bytes": 756208998,
+          "compile_ms": 238.04,
+          "run_ms": 6493.86,
+          "triples": 3946750,
+          "each": {
+            "wall_s": [
+              6.782,
+              6.763,
+              6.724,
+              6.675,
+              6.777
+            ],
+            "cpu_s": [
+              25.306,
+              24.871,
+              24.805,
+              24.738,
+              24.884
+            ],
+            "rss_mb": [
+              4156.4,
+              3933.5,
+              3862.4,
+              3896.7,
+              3893.2
+            ],
+            "tree_rss_mb": [
+              4156.4,
+              3933.5,
+              3862.4,
+              3896.7,
+              3893.2
+            ]
+          }
+        },
+        "morph-kgc": {
+          "runs": 5,
+          "wall_s": 3.849,
+          "cpu_s": 23.198,
+          "rss_mb": 805.3,
+          "tree_rss_mb": 6254.4,
+          "out_bytes": 719150316,
+          "each": {
+            "wall_s": [
+              3.882,
+              3.834,
+              3.827,
+              3.849,
+              3.854
+            ],
+            "cpu_s": [
+              23.567,
+              23.096,
+              23.213,
+              23.198,
+              23.177
+            ],
+            "rss_mb": [
+              809.1,
+              805.1,
+              811.2,
+              805.3,
+              803.5
+            ],
+            "tree_rss_mb": [
+              6058.2,
+              6097.2,
+              6254.4,
+              6338.1,
+              6410.6
+            ]
+          }
+        },
+        "morph-kgc-1p": {
+          "runs": 5,
+          "wall_s": 8.039,
+          "cpu_s": 8.019,
+          "rss_mb": 1045.1,
+          "tree_rss_mb": 1045.1,
+          "out_bytes": 719150316,
+          "each": {
+            "wall_s": [
+              8.027,
+              8.055,
+              8.039,
+              8.031,
+              8.096
+            ],
+            "cpu_s": [
+              8.014,
+              8.033,
+              8.019,
+              8.01,
+              8.078
+            ],
+            "rss_mb": [
+              1041,
+              1040.2,
+              1045.2,
+              1049.4,
+              1045.1
+            ],
+            "tree_rss_mb": [
+              1041,
+              1040.2,
+              1045.2,
+              1049.4,
+              1045.1
+            ]
+          }
+        },
+        "sdm-rdfizer": {
+          "runs": 5,
+          "wall_s": 22.919,
+          "cpu_s": 22.857,
+          "rss_mb": 1020.4,
+          "tree_rss_mb": 1020.4,
+          "out_bytes": 715203566,
+          "each": {
+            "wall_s": [
+              23.006,
+              22.867,
+              22.922,
+              22.919,
+              22.912
+            ],
+            "cpu_s": [
+              22.925,
+              22.808,
+              22.857,
+              22.868,
+              22.849
+            ],
+            "rss_mb": [
+              1020.4,
+              1020.4,
+              1016.4,
+              1022.5,
+              1024.2
+            ],
+            "tree_rss_mb": [
+              1020.4,
+              1020.4,
+              1016.4,
+              1022.5,
+              1024.2
+            ]
+          }
+        }
+      },
+      "triples": 3946750,
+      "equivalence": {
+        "morph-kgc-1p": {
+          "triples": 3946750,
+          "same_terms": false,
+          "same_values": true,
+          "only_fossil": 1814680,
+          "only_engine": 1814680,
+          "by_predicate": {
+            "<http://vocab.gtfs.org/terms#dateAddition>": {
+              "engine": 700,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 700,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#distanceTraveled>": {
+              "engine": 609040,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"244626\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 609040,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"2.44626E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://vocab.gtfs.org/terms#exactTimes>": {
+              "engine": 8550,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 8550,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#friday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#monday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#saturday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#sunday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#thursday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#tuesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#wednesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"43919\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"4.3919E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"43879\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"4.3879E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            }
+          }
+        },
+        "morph-kgc": {
+          "triples": 3946750,
+          "same_terms": false,
+          "same_values": true,
+          "only_fossil": 1814680,
+          "only_engine": 1814680,
+          "by_predicate": {
+            "<http://vocab.gtfs.org/terms#dateAddition>": {
+              "engine": 700,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 700,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#distanceTraveled>": {
+              "engine": 609040,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"244626\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 609040,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"2.44626E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://vocab.gtfs.org/terms#exactTimes>": {
+              "engine": 8550,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 8550,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#friday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#monday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#saturday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#sunday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#thursday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#tuesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#wednesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"43919\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"4.3919E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"43879\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"4.3879E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            }
+          }
+        },
+        "sdm-rdfizer": {
+          "triples": 3946750,
+          "same_terms": false,
+          "same_values": true,
+          "only_fossil": 1814680,
+          "only_engine": 1814680,
+          "by_predicate": {
+            "<http://vocab.gtfs.org/terms#dateAddition>": {
+              "engine": 700,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 700,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_date_rule/00000000000000000001-2017-01-07> <http://vocab.gtfs.org/terms#dateAddition> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#distanceTraveled>": {
+              "engine": 609040,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"244626\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 609040,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://vocab.gtfs.org/terms#distanceTraveled> \"2.44626E5\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://vocab.gtfs.org/terms#exactTimes>": {
+              "engine": 8550,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 8550,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/frequency/00000000000000000001-00000000000000000006> <http://vocab.gtfs.org/terms#exactTimes> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#friday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#friday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#monday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#monday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#saturday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#saturday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#sunday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#sunday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#thursday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#thursday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#tuesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#tuesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://vocab.gtfs.org/terms#wednesday>": {
+              "engine": 50,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"0\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+              "fossil": 50,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/calendar_rules/00000000000000000001> <http://vocab.gtfs.org/terms#wednesday> \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#lat>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"43919\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#lat> \"4.3919E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
+            },
+            "<http://www.w3.org/2003/01/geo/wgs84_pos#long>": {
+              "engine": 598020,
+              "engine_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"43879\"^^<http://www.w3.org/2001/XMLSchema#double> .",
+              "fossil": 598020,
+              "fossil_example": "<http://transport.linkeddata.es/madrid/metro/shape_point/00000000000000000001-1000146> <http://www.w3.org/2003/01/geo/wgs84_pos#long> \"4.3879E4\"^^<http://www.w3.org/2001/XMLSchema#double> ."
             }
           }
         }
