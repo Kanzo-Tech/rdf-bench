@@ -13,7 +13,7 @@ The workload is [`lubm`](../workloads/lubm), whose generator hands out one unive
 (about 17,000 triples each), so the graph is never held by the generator either.
 
 **Writing.** At each scale the triples stream into `graphar_rdf::write` (graphar
-[`v0.1.0-alpha.4`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.4), `8b19600`),
+[`v0.1.0-alpha.7`](https://github.com/Kanzo-Tech/graphar/releases/tag/v0.1.0-alpha.7), `e59f376`),
 a stream of subjects, each typed by the shape that fixes its class as the generator made it, in chunks of
 2^16 rows, zstd. Each write runs in a process of its own, so `peak_rss_bytes` is the write's own
 peak resident memory, read from the kernel's `VmHWM`. Beside it, run the same way:
