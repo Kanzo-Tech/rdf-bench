@@ -118,8 +118,10 @@ def corpus(scales, out):
     c = HERE / "corpus"
     items = [
         {"workload": "quijote", "shapes": c / "quijote.shex", "data": c / "quijote.ttl",
+         "typing": c / "quijote.typing",
          "note": "the paper's running example; must round-trip exactly"},
         {"workload": "quijote-050", "shapes": c / "quijote.shex", "data": c / "quijote-050.ttl",
+         "typing": c / "quijote.typing",
          "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms"},
         {"workload": "people-shex", "shapes": c / "people.shex", "data": c / "people.ttl",
          "note": f"graphar-rdf's test fixture (crates/graphar-rdf/tests/data@{GRAPHAR_REV[:7]}), ShEx"},
@@ -178,7 +180,8 @@ def diff(expected, got):
 def run_one(item, out, args, writer):
     name = item["workload"] + (f"-{item['scale']}" if "scale" in item else "")
     work = out / name
-    w = subprocess.run([str(writer), str(item["shapes"]), str(item["data"]), str(work)],
+    w = subprocess.run([str(writer), str(item["shapes"]), str(item["data"]), str(work)]
+                       + ([str(item["typing"])] if item.get("typing") else []),
                        capture_output=True, text=True)
     entry = {k: (str(v.relative_to(REPO) if v.is_relative_to(REPO) else v) if isinstance(v, Path) else v)
              for k, v in item.items()}

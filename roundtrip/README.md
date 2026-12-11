@@ -41,7 +41,7 @@ changed) and the one RMLMapper defect it explains, F5.
 
 | graph | shapes | why |
 | --- | --- | --- |
-| `quijote` | `corpus/quijote.shex` (ShExC, `CLOSED`) | the paper's running example; must round-trip exactly |
+| `quijote` | `corpus/quijote.shex` (ShExC, `CLOSED`), typed by `corpus/quijote.typing` | the paper's running example, with no `rdf:type`; must round-trip exactly |
 | `quijote-050` | the same | the example with `ex:age "050"^^xsd:integer`: comes back `"50"`, equal only up to canonical forms |
 | `people-shex`, `people-shacl` | graphar-rdf's test fixture, ShEx and SHACL | dates, booleans, `xsd:int`, IRIs, multi-valued strings and language tags; its input holds `"031"^^xsd:integer` and `"0"^^xsd:boolean` |
 | `lubm` 1, 10, 60 | `workloads/lubm`'s SHACL | 17,027 / 170,442 / 1,022,466 triples |

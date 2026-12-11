@@ -1,6 +1,6 @@
 PREFIX ex: <http://ex.org/>
 
-ex:quijote a ex:Character ; ex:name "Don Quijote"@es, "Don Quixote"@en ; ex:age 50 ; ex:rides ex:rocinante .
-ex:sancho a ex:Character ; ex:name "Sancho Panza"@es, "Sancho Panza"@en ; ex:rides ex:rucio .
-ex:rocinante a ex:Mount ; ex:name "Rocinante"@es ; ex:species "horse" .
-ex:rucio a ex:Mount ; ex:name "Rucio"@es ; ex:species "donkey" .
+ex:quijote ex:name "Don Quijote"@es, "Don Quixote"@en ; ex:age 50 ; ex:rides ex:rocinante .
+ex:sancho ex:name "Sancho Panza"@es, "Sancho Panza"@en ; ex:rides ex:rucio .
+ex:rocinante ex:name "Rocinante"@es ; ex:species "horse" .
+ex:rucio ex:name "Rucio"@es ; ex:species "donkey" .
