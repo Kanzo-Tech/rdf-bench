@@ -147,22 +147,36 @@ def lay_out(w, n, a):
 # ─────────────────────────────────────────────────────────────── measuring
 
 def tree_rss_kb(root):
-    """The summed VmRSS of `root` and every descendant, from /proc."""
-    children = {}
-    for entry in os.listdir("/proc"):
-        if not entry.isdigit():
-            continue
+    """The summed resident set of `root` and every descendant: from /proc on Linux, from `ps`
+    elsewhere (macOS)."""
+    children, rss = {}, {}
+    if sys.platform != "linux":
         try:
-            with open(f"/proc/{entry}/stat") as f:
-                stat = f.read()
-            ppid = int(stat[stat.rindex(")") + 2:].split()[1])
-            children.setdefault(ppid, []).append(int(entry))
-        except (OSError, ValueError):
-            pass
+            ps = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,rss="], capture_output=True, text=True).stdout
+        except OSError:
+            return 0
+        for line in ps.splitlines():
+            pid, ppid, kb = (int(x) for x in line.split())
+            children.setdefault(ppid, []).append(pid)
+            rss[pid] = kb
+    else:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            try:
+                with open(f"/proc/{entry}/stat") as f:
+                    stat = f.read()
+                ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+                children.setdefault(ppid, []).append(int(entry))
+            except (OSError, ValueError):
+                pass
     total, stack = 0, [root]
     while stack:
         pid = stack.pop()
         stack.extend(children.get(pid, []))
+        if sys.platform != "linux":
+            total += rss.get(pid, 0)
+            continue
         try:
             with open(f"/proc/{pid}/status") as f:
                 for line in f:
@@ -181,7 +195,7 @@ def measure(cmd, cwd, timeout):
     peak, done = [0], threading.Event()
 
     def sample():
-        while not done.wait(0.02):
+        while not done.wait(0.02 if sys.platform == "linux" else 0.1):  # `ps` is a process per sample
             peak[0] = max(peak[0], tree_rss_kb(proc.pid))
 
     threading.Thread(target=sample, daemon=True).start()
@@ -194,6 +208,8 @@ def measure(cmd, cwd, timeout):
     timer.start()
     _, status, usage = os.wait4(proc.pid, 0)
     elapsed = time.perf_counter() - started
+    # ru_maxrss is in KiB on Linux and in bytes on macOS.
+    maxrss_kb = usage.ru_maxrss if sys.platform == "linux" else usage.ru_maxrss / 1024
     timer.cancel()
     done.set()
     for r in readers:
@@ -201,8 +217,8 @@ def measure(cmd, cwd, timeout):
     return {
         "wall_s": round(elapsed, 3),
         "cpu_s": round(usage.ru_utime + usage.ru_stime, 3),
-        "rss_mb": round(usage.ru_maxrss / 1024, 1),
-        "tree_rss_mb": round(max(peak[0], usage.ru_maxrss) / 1024, 1),
+        "rss_mb": round(maxrss_kb / 1024, 1),
+        "tree_rss_mb": round(max(peak[0], maxrss_kb) / 1024, 1),
         "exit": os.waitstatus_to_exitcode(status),
         "timed_out": elapsed >= timeout,
         "stdout": "".join(out),
@@ -303,8 +319,9 @@ def versions(a):
         "memory_gb": round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30, 1),
         "commit": first(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
         "dirty": bool(first(["git", "-C", str(ROOT), "status", "--porcelain"])),
-        "cpu": next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo")
-                     if l.startswith("model name")), platform.processor()),
+        "cpu": (next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo")
+                      if l.startswith("model name")), platform.processor())
+                if os.path.exists("/proc/cpuinfo") else first(["sysctl", "-n", "machdep.cpu.brand_string"])),
         "command": " ".join(sys.argv),
         "fossil": FOSSIL_REV,
         "rmlmapper": a.rmlmapper,
