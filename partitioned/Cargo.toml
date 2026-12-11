@@ -28,6 +28,9 @@ object_store = { version = "0.14", default-features = false }
 futures = { version = "0.3", default-features = false, features = ["executor"] }
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 md5 = "0.7"
+# The LUBM source (`universities`): UBA 1.7 ported, one university at a time.
+lubm-uba = { path = "../workloads/lubm-uba" }
+oxrdf = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "=0.2.120"
@@ -36,6 +39,7 @@ console_error_panic_hook = "0.1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
 getrandom = { version = "0.3", features = ["wasm_js"] }
 getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
 # The dictionary's size in Parquet, uncompressed and ZSTD, beside HDT's Plain Front Coding.

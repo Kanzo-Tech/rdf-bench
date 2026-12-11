@@ -37,8 +37,8 @@ E18 defines the ids, and E17 is how they are computed. The code that produced E1
 cargo test --release                  # the plans, natively
 ./build.sh                            # web/pkg: needs a wasm-capable clang and wasm-bindgen-cli 0.2.120
 cd web && python3 -m http.server 8081 &
-node run.mjs '{"workers":4,"discard":true,"p":{"n":64000000,"m":320000000,"vertex_chunk":1048576,"edge_chunk":1048576,"k":125,"lz4":true,"delta_keys":true}}' >> ../runs/e17-e18.jsonl
-cd .. && CHROMIUM=<version> python3 record.py runs/e17-e18.jsonl > ../results/partitioned.json
+node run.mjs '{"workers":4,"discard":true,"p":{"universities":3840,"n":0,"m":0,"vertex_chunk":1048576,"edge_chunk":1048576,"k":125,"lz4":true,"delta_keys":true}}' >> ../runs/m4.jsonl
+cd .. && CHROMIUM=<version> python3 record.py runs/m4.jsonl > ../results/partitioned.json
 ```
 
 `run.mjs` drives headless Chromium through Playwright. With `discard`, the graph's files are
@@ -46,7 +46,22 @@ counted and dropped: in a deployment they go to the cloud store, and OPFS is kep
 
 ## The workload
 
-The workload is generated in the workers, so the time includes generation:
+The workload is generated in the workers, so the time includes generation.
+
+**LUBM** (`"universities": U`): [`workloads/lubm-uba`](../workloads/lubm-uba), UBA 1.7's data
+with the entailments of LUBM's queries materialised, made one university at a time where it is
+read (UBA seeds each university by its index, so university `i` alone is what the whole run
+writes for it). Worker `w` makes its slice of the universities, once for the vertices and once
+for the edges:
+- **The vertices** are the subjects. A university is typed wherever it is named, so another
+  university's IRI is a subject of the university that is it; UBA names degrees from universities
+  `0..1000` whatever `U` is, and university `k ≥ U` is a vertex of university `k mod U`. The
+  `name` column is the subject's `ub:name`.
+- **The edges** are the triples between two IRIs but `rdf:type`: about 83,000 a university, so 480
+  universities are about 40M edges and 3,840 about 320M, the orders of the generated graph's runs.
+  One vertex type and one edge type, as for the generated graph: the plan is what is measured.
+
+**Generated** (`n` and `m`, no `universities`):
 - **Subject `i`:** `http://example.org/person/` followed by `md5(i)` in hex, 58 bytes. This is
   the worst case for front coding, since only the namespace is shared.
 - **Edge `j`:** from `(j·2654435761 + 12345) mod n` to `mix(j) mod n`.

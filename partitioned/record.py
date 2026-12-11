@@ -21,7 +21,9 @@ workloads = []
 for r in runs:
     p = r["p"]
     workloads.append({
-        "workload": "generated", "scale": p["m"], "triples": r.get("edges"),
+        # A LUBM run's scale is its universities (workloads/lubm-uba); a generated one's, its edges.
+        "workload": "lubm-uba" if p.get("universities") else "generated",
+        "scale": p.get("universities") or p["m"], "triples": r.get("edges"),
         "graphar": f"Kanzo-Tech/graphar@{r.get('graphar', pinned)}", "plan": r.get("plan"), "variant": r.get("variant", ""),
         "vertices": r.get("vertices"), "edges": r.get("edges"), "dropped": r.get("dropped"),
         "print": r.get("print"), "workers": r["workers"], "k": r["k"], "lz4": p.get("lz4", False),

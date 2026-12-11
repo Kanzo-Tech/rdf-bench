@@ -59,6 +59,10 @@ pub struct Params {
     /// The `key` column written `DELTA_BYTE_ARRAY` (front coding), not dictionary-encoded.
     #[serde(default)]
     pub delta_keys: bool,
+    /// The source: with a number of universities, LUBM as UBA generates it (`workloads/lubm-uba`)
+    /// in place of the generated IRIs, and `n` and `m` unused.
+    #[serde(default)]
+    pub universities: u64,
 }
 
 /// The range of a subject: the bounds at or below its IRI.
@@ -67,10 +71,18 @@ fn vpart(p: &Params, key: &str) -> usize {
 }
 
 /// S0 — the bounds of `k` IRI ranges, from a systematic sample of the vertex source: what a
-/// reservoir over its first row groups would give.
-pub fn s0_bounds(n: u64, k: u64) -> Vec<String> {
-    let step = (n / 100_000).max(1);
-    let mut sample: Vec<String> = (0..n).step_by(step as usize).map(key).collect();
+/// reservoir over its first row groups would give. For LUBM, every subject of up to eight
+/// universities spread over the range.
+pub fn s0_bounds(p: &Params) -> Vec<String> {
+    let k = p.k;
+    let mut sample: Vec<String> = if p.universities > 0 {
+        let u = p.universities;
+        let step = (u / 8).max(1);
+        (0..u).step_by(step as usize).flat_map(|i| lubm_vertices(i, u)).map(|(key, _)| key).collect()
+    } else {
+        let step = (p.n / 100_000).max(1);
+        (0..p.n).step_by(step as usize).map(key).collect()
+    };
     sample.sort_unstable();
     (1..k)
         .map(|i| sample[sample.len() * i as usize / k as usize].clone())
@@ -105,6 +117,76 @@ fn key(i: u64) -> String {
 /// one edge, and E14–E17's source held each edge `m / n` times.
 fn edge(j: u64, n: u64) -> (u64, u64) {
     ((j.wrapping_mul(2_654_435_761) + 12_345) % n, mix(j) % n)
+}
+
+/// Worker `w`'s slice of the vertex source: each subject's IRI and its `name`.
+fn vertices(p: &Params, w: u64, workers: u64) -> Box<dyn Iterator<Item = (String, String)>> {
+    if p.universities > 0 {
+        let u = p.universities;
+        Box::new(slice(u, w, workers).flat_map(move |i| lubm_vertices(i, u)))
+    } else {
+        Box::new(slice(p.n, w, workers).map(|i| (key(i), format!("name {i}"))))
+    }
+}
+
+/// Worker `w`'s slice of the edge source: each edge's ends, as IRIs.
+fn edges(p: &Params, w: u64, workers: u64) -> Box<dyn Iterator<Item = (String, String)>> {
+    if p.universities > 0 {
+        Box::new(slice(p.universities, w, workers).flat_map(lubm_edges))
+    } else {
+        let n = p.n;
+        Box::new(slice(p.m, w, workers).map(move |j| {
+            let (s, d) = edge(j, n);
+            (key(s), key(d))
+        }))
+    }
+}
+
+const RDF_TYPE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const UB_NAME: &str = "http://swat.cse.lehigh.edu/onto/univ-bench.owl#name";
+/// The universities UBA names a degree from: `0..1000` whatever the number generated.
+const UBA_UNIVERSITIES: u64 = 1000;
+
+fn university_iri(i: u64) -> String {
+    format!("http://www.University{i}.edu")
+}
+
+/// The subjects university `i` of `u` holds, each once over all of them: its own, but no other
+/// university it names (it is typed wherever it is named); and the universities past `u` it
+/// is the home of, `i` modulo `u`, which UBA names but does not generate.
+fn lubm_vertices(i: u64, u: u64) -> Vec<(String, String)> {
+    let mut names: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    let own = university_iri(i);
+    for t in lubm_uba::university(i as u32) {
+        let oxrdf::NamedOrBlankNode::NamedNode(s) = &t.subject else { continue };
+        let s = s.as_str();
+        if s.starts_with("http://www.University") && s != own {
+            continue;
+        }
+        let name = names.entry(s.to_owned()).or_default();
+        if t.predicate.as_str() == UB_NAME {
+            if let oxrdf::Term::Literal(l) = &t.object {
+                *name = l.value().to_owned();
+            }
+        }
+    }
+    let mut out: Vec<(String, String)> = names.into_iter().collect();
+    out.extend((u..UBA_UNIVERSITIES).filter(|k| k % u == i).map(|k| (university_iri(k), format!("University{k}"))));
+    out
+}
+
+/// University `i`'s edges: every triple between two IRIs but a type.
+fn lubm_edges(i: u64) -> Vec<(String, String)> {
+    lubm_uba::university(i as u32)
+        .into_iter()
+        .filter(|t| t.predicate.as_str() != RDF_TYPE)
+        .filter_map(|t| match (&t.subject, &t.object) {
+            (oxrdf::NamedOrBlankNode::NamedNode(s), oxrdf::Term::NamedNode(o)) => {
+                Some((s.as_str().to_owned(), o.as_str().to_owned()))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The hash a subject is keyed by.
@@ -327,14 +409,13 @@ pub fn s1_vertices(p: &Params, w: u64, workers: u64, io: &mut dyn Io) -> Result<
             Arc::new(b.2.finish()),
         ]
     };
-    for i in slice(p.n, w, workers) {
-        let key = key(i);
+    for (key, name) in vertices(p, w, workers) {
         let h = hash(&key);
         let b = vpart(p, &key);
         let row = &mut r.builders[b];
         row.0.append_value(h);
         row.1.append_value(&key);
-        row.2.append_value(format!("name {i}"));
+        row.2.append_value(name);
         r.rows[b] += 1;
         counts[b] += 1;
         r.flush_if(b, io, true, build)?;
@@ -422,9 +503,9 @@ pub fn s3_edges(p: &Params, w: u64, workers: u64, io: &mut dyn Io) -> Result<(u6
             Arc::new(b.2.finish()),
         ]
     };
-    for j in slice(p.m, w, workers) {
-        let (s, d) = edge(j, p.n);
-        let (ks, kd) = (key(s), key(d));
+    let mut count = 0u64;
+    for (ks, kd) in edges(p, w, workers) {
+        count += 1;
         let (hs, hd) = (hash(&ks), hash(&kd));
         // Both ends' partitions are known here, where the IRIs are: what travels on is 20 bytes.
         let b = vpart(p, &kd);
@@ -437,7 +518,7 @@ pub fn s3_edges(p: &Params, w: u64, workers: u64, io: &mut dyn Io) -> Result<(u6
     for b in 0..k {
         r.flush_if(b, io, false, build)?;
     }
-    Ok((slice(p.m, w, workers).count() as u64, r.spill.finish(io)?))
+    Ok((count, r.spill.finish(io)?))
 }
 
 /// S4 — destination partition `b`: input 0 its map, input 1 its edges. `dst -> id`, and the
@@ -525,6 +606,8 @@ pub fn s5_src(p: &Params, io: &mut dyn Io) -> Result<(u64, u64, u64, u64)> {
 
 /// The graph's information: one vertex type and one edge type.
 pub fn infos(p: &Params) -> (VertexInfo, EdgeInfo, GraphInfo) {
+    // LUBM's are every subject, and every triple between two of them but a type.
+    let (v, e) = if p.universities > 0 { ("subject", "triple") } else { ("person", "knows") };
     let prop = |name: &str, primary| Property {
         name: name.into(),
         data_type: Gar::String,
@@ -533,9 +616,9 @@ pub fn infos(p: &Params) -> (VertexInfo, EdgeInfo, GraphInfo) {
         cardinality: Cardinality::Single,
     };
     let vertex = VertexInfo {
-        r#type: "person".into(),
+        r#type: v.into(),
         chunk_size: p.vertex_chunk,
-        prefix: "vertex/person/".into(),
+        prefix: format!("vertex/{v}/"),
         labels: Vec::new(),
         property_groups: vec![PropertyGroup {
             properties: vec![prop("key", true), prop("name", false)],
@@ -545,14 +628,14 @@ pub fn infos(p: &Params) -> (VertexInfo, EdgeInfo, GraphInfo) {
         version: InfoVersion::default(),
     };
     let edge = EdgeInfo {
-        src_type: "person".into(),
-        edge_type: "knows".into(),
-        dst_type: "person".into(),
+        src_type: v.into(),
+        edge_type: e.into(),
+        dst_type: v.into(),
         chunk_size: p.edge_chunk,
         src_chunk_size: p.vertex_chunk,
         dst_chunk_size: p.vertex_chunk,
         directed: true,
-        prefix: "edge/person_knows_person/".into(),
+        prefix: format!("edge/{v}_{e}_{v}/"),
         adj_lists: vec![AdjacentList {
             r#type: AdjListType::OrderedBySource,
             file_type: FileType::Parquet,
@@ -700,13 +783,11 @@ pub fn s7_commit(p: &Params, n: u64, io: &mut dyn Io) -> Result<u64> {
 /// Seconds the sources of worker `w` take to generate and hash alone.
 pub fn generate(p: &Params, w: u64, workers: u64) -> u64 {
     let mut x = 0u64;
-    for i in slice(p.n, w, workers) {
-        let key = key(i);
-        x ^= hash(&key) ^ format!("name {i}").len() as u64;
+    for (key, name) in vertices(p, w, workers) {
+        x ^= hash(&key) ^ name.len() as u64;
     }
-    for j in slice(p.m, w, workers) {
-        let (s, d) = edge(j, p.n);
-        x ^= hash(&key(s)) ^ hash(&key(d));
+    for (s, d) in edges(p, w, workers) {
+        x ^= hash(&s) ^ hash(&d);
     }
     x
 }
@@ -800,7 +881,7 @@ pub fn run_task(task: &str) -> std::result::Result<String, JsError> {
                 let bytes = s7_commit(p, t.n, io)?;
                 serde_json::json!({"written": bytes})
             }
-            "s0" => serde_json::json!({"bounds": s0_bounds(p.n, p.k)}),
+            "s0" => serde_json::json!({"bounds": s0_bounds(p)}),
             "gen" => serde_json::json!({"x": generate(p, t.w, t.workers).to_string()}),
             s => return Err(format!("no stage `{s}`").into()),
         })
@@ -941,16 +1022,19 @@ mod tests {
 
     fn params(k: u64, lz4: bool) -> Params {
         let n = 5_000;
-        Params {
+        let mut p = Params {
             n,
             m: 20_000,
             k,
             vertex_chunk: 512,
             edge_chunk: 2_048,
             lz4,
-            bounds: s0_bounds(n, k),
+            bounds: Vec::new(),
             delta_keys: true,
-        }
+            universities: 0,
+        };
+        p.bounds = s0_bounds(&p);
+        p
     }
 
     #[test]
@@ -968,7 +1052,7 @@ mod tests {
     }
 
     /// The graph's files in a store, and its subjects in id order.
-    fn read_back(p: &Params, graph: &HashMap<String, Vec<u8>>) -> (InMemory, Vec<String>) {
+    fn read_back(p: &Params, n: u64, graph: &HashMap<String, Vec<u8>>) -> (InMemory, Vec<String>) {
         let store = InMemory::new();
         futures::executor::block_on(async {
             for (path, bytes) in graph {
@@ -980,7 +1064,7 @@ mod tests {
         });
         let (vinfo, _, _) = infos(p);
         let mut keys = Vec::new();
-        for c in 0..p.n.div_ceil(p.vertex_chunk) {
+        for c in 0..n.div_ceil(p.vertex_chunk) {
             for b in futures::executor::block_on(graphar_parquet::read_vertex_chunk(
                 &store,
                 &Path::from(""),
@@ -1010,23 +1094,21 @@ mod tests {
         sorted.sort();
         for (k, workers) in [(1, 1), (5, 2), (16, 3)] {
             let p = params(k, false);
-            let (_, keys) = read_back(&p, &run(&p, workers).0);
+            let (_, keys) = read_back(&p, p.n, &run(&p, workers).0);
             assert!(keys == sorted, "k = {k}, workers = {workers}");
         }
     }
 
-    #[test]
-    fn the_graph_is_the_sources() {
+    /// The graph's vertices in id order, and its edges as their ends' IRIs.
+    fn written(p: &Params, n: u64, workers: u64) -> (Vec<String>, Vec<(String, String)>) {
         use graphar_parquet::read_adj_list_chunk;
-        let p = params(5, false);
-        let (graph, _) = run(&p, 2);
-        let (store, keys) = read_back(&p, &graph);
-        let (_, einfo, _) = infos(&p);
+        let (graph, _) = run(p, workers);
+        let (store, keys) = read_back(p, n, &graph);
+        let (_, einfo, _) = infos(p);
         let root = Path::from("");
-        assert_eq!(keys.len() as u64, p.n);
         let mut written = Vec::new();
         let adj = &einfo.adj_lists[0];
-        for part in 0..p.n.div_ceil(p.vertex_chunk) {
+        for part in 0..n.div_ceil(p.vertex_chunk) {
             for chunk in 0.. {
                 let Ok(batches) = futures::executor::block_on(read_adj_list_chunk(
                     &store, &root, &einfo, adj, part, chunk,
@@ -1047,16 +1129,54 @@ mod tests {
                 }
             }
         }
+        written.sort();
+        (keys, written)
+    }
+
+    #[test]
+    fn the_graph_is_the_sources() {
+        let p = params(5, false);
+        let (keys, written) = written(&p, p.n, 2);
+        assert_eq!(keys.len() as u64, p.n);
         let mut expected: Vec<(String, String)> = (0..p.m)
             .map(|j| {
                 let (s, d) = edge(j, p.n);
                 (key(s), key(d))
             })
             .collect();
-        written.sort();
         expected.sort();
         expected.dedup();
         assert_eq!(written, expected);
+    }
+
+    /// LUBM's: its subjects (and the universities UBA names past those generated) in IRI order,
+    /// and every triple between two of them but a type.
+    #[test]
+    fn the_lubm_graph_is_lubm_s_triples() {
+        let u = 3;
+        let data = lubm_uba::data(u as u32).0;
+        let mut subjects: Vec<String> = data
+            .iter()
+            .filter_map(|t| match &t.subject {
+                oxrdf::NamedOrBlankNode::NamedNode(s) => Some(s.as_str().to_owned()),
+                _ => None,
+            })
+            .chain((0..UBA_UNIVERSITIES).map(university_iri))
+            .collect();
+        subjects.sort();
+        subjects.dedup();
+        let known: std::collections::HashSet<&str> = subjects.iter().map(String::as_str).collect();
+        let mut expected: Vec<(String, String)> = (0..u).flat_map(lubm_edges).filter(|(s, d)| known.contains(s.as_str()) && known.contains(d.as_str())).collect();
+        expected.sort();
+        expected.dedup();
+        for (k, workers) in [(1, 1), (5, 2)] {
+            let mut p = params(k, false);
+            p.universities = u;
+            p.bounds = s0_bounds(&p);
+            let (keys, written) = written(&p, subjects.len() as u64, workers);
+            assert!(keys == subjects, "k = {k}, workers = {workers}: the vertices");
+            assert!(written == expected, "k = {k}, workers = {workers}: the edges");
+        }
     }
 
     /// The subjects sorted, as a dictionary: HDT's Plain Front Coding (blocks of 16, each string
