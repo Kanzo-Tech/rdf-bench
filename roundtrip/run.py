@@ -123,10 +123,6 @@ def corpus(scales, out):
         {"workload": "quijote-050", "shapes": c / "quijote.shex", "data": c / "quijote-050.ttl",
          "typing": c / "quijote.typing",
          "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms"},
-        {"workload": "people-shex", "shapes": c / "people.shex", "data": c / "people.ttl",
-         "note": f"graphar-rdf's test fixture (crates/graphar-rdf/tests/data@{GRAPHAR_REV[:7]}), ShEx"},
-        {"workload": "people-shacl", "shapes": c / "people.shacl.ttl", "data": c / "people.ttl",
-         "note": f"graphar-rdf's test fixture (crates/graphar-rdf/tests/data@{GRAPHAR_REV[:7]}), SHACL"},
     ]
     for s in scales:
         d = out / f"lubm-{s}" / "input"

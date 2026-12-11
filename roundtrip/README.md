@@ -43,12 +43,10 @@ changed) and the one RMLMapper defect it explains, F5.
 | --- | --- | --- |
 | `quijote` | `corpus/quijote.shex` (ShExC, `CLOSED`), typed by `corpus/quijote.typing` | the paper's running example, with no `rdf:type`; must round-trip exactly |
 | `quijote-050` | the same | the example with `ex:age "050"^^xsd:integer`: comes back `"50"`, equal only up to canonical forms |
-| `people-shex`, `people-shacl` | graphar-rdf's test fixture, ShEx and SHACL | dates, booleans, `xsd:int`, IRIs, multi-valued strings and language tags; its input holds `"031"^^xsd:integer` and `"0"^^xsd:boolean` |
 | `lubm` 1, 10, 60 | `workloads/lubm`'s SHACL | 17,027 / 170,442 / 1,022,466 triples |
 
 `quijote.shex` is the paper's schema with `BASE <http://ex.org/shapes/>` added: graphar-rdf
-refuses the relative labels `<Character>` and `<Mount>` with no base. The people shapes do not say
-`CLOSED`; graphar-rdf reads every shape closed. No graph has a blank node, and `run.py` refuses one
+refuses the relative labels `<Character>` and `<Mount>` with no base. No graph has a blank node, and `run.py` refuses one
 that does.
 
 ## What it records
