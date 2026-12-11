@@ -24,7 +24,7 @@
 // hdt-java's rdf2hdt (../hdt), GAR by ./write-gar.mjs (`lubm`) or by ../gar-writer, graphar-rdf at
 // the package's rev typing each subject by the shape map (`lubm-uba`, whose shapes fix no class).
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -512,11 +512,23 @@ async function concurrent(approach, n, servers, a) {
   }
 }
 
+/** The lines of an N-Triples file, counted in bytes: at 60 universities it is past V8's longest string. */
+function lines(path) {
+  const fd = openSync(path, 'r');
+  const buf = Buffer.alloc(1 << 24);
+  let n = 0;
+  for (let k; (k = readSync(fd, buf, 0, buf.length, null)) > 0; ) {
+    for (let i = buf.indexOf(10, 0); i !== -1 && i < k; i = buf.indexOf(10, i + 1)) n++;
+  }
+  closeSync(fd);
+  return n;
+}
+
 // --- A scale --------------------------------------------------------------------------------
 
 async function scale(a, s) {
   const { dir, made } = prepare(a.work, a.workload, s);
-  const triples = readFileSync(join(dir, 'data.nt'), 'utf8').split('\n').filter(Boolean).length;
+  const triples = lines(join(dir, 'data.nt'));
   const config = join(dir, 'ldf.json');
   writeFileSync(
     config,

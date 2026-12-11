@@ -7,7 +7,8 @@
 //   node reader/read.mjs <graph-dir> <out.nt>
 //
 // Prints one JSON object: the rows read, and the seconds of the read alone (attach, mapping, the
-// query run and its rows fetched; not the N-Triples written after).
+// query run and its rows fetched; not the N-Triples written). The rows are streamed a batch at a
+// time and written as they come: at 60 universities the whole answer does not fit one V8 heap.
 import { readdirSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -36,18 +37,20 @@ const engine = {
 const graph = await attach(engine, 'g', (paths) => paths.map((p) => join(root, p)), { entry });
 const view = await rdf(graph);
 if (view === null) throw new Error(`${entry} names no mapping`);
-const reader = await connection.runAndReadAll(view.match().sql);
-const rows = reader.getRowsJS();
-const seconds = (performance.now() - start) / 1000;
+const result = await connection.stream(view.match().sql);
 
 const { namedNode, blankNode, literal, quad } = DataFactory;
-const at = Object.fromEntries(reader.columnNames().map((n, i) => [n, i]));
+const at = Object.fromEntries(result.columnNames().map((n, i) => [n, i]));
 for (const c of TRIPLE_COLUMNS) if (!(c in at)) throw new Error(`the SQL answers no column ${c}`);
 const node = (v) => (v.startsWith('_:') ? blankNode(v.slice(2)) : namedNode(v));
 const file = await open(out, 'w');
 const writer = new Writer({ format: 'N-Triples' });
-for (let i = 0; i < rows.length; i += 50_000) {
-  const quads = rows.slice(i, i + 50_000).map((r) => {
+let read = 0;
+let writing = 0;
+for await (const rows of result.yieldRowsJs()) {
+  const t = performance.now();
+  read += rows.length;
+  const quads = rows.map((r) => {
     const [s, p, o, kind, datatype, language] = TRIPLE_COLUMNS.map((c) => r[at[c]]);
     const object =
       kind === 'IRI'
@@ -60,7 +63,9 @@ for (let i = 0; i < rows.length; i += 50_000) {
     return quad(node(s), namedNode(p), object);
   });
   await file.write(writer.quadsToString(quads));
+  writing += performance.now() - t;
 }
+const seconds = (performance.now() - start - writing) / 1000;
 await file.close();
 connection.closeSync();
-console.log(JSON.stringify({ read: rows.length, seconds }));
+console.log(JSON.stringify({ read, seconds }));
