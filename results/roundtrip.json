@@ -1,9 +1,9 @@
 {
  "suite": "roundtrip",
  "generated_by": "python3 -I roundtrip/run.py --scales 1,10,60 --pg host=127.0.0.1 port=5433 user=postgres --rmlmapper roundtrip/.tools/rmlmapper-8.1.0-r380-all.jar",
- "commit": "1d92fe08fd0e68595e65463407efd6aa34d78a43",
+ "commit": "b7094471257f0bac2485747bf52f600ba44a11c9",
  "dirty": false,
- "date": "2026-12-11T15:44:57Z",
+ "date": "2026-12-11T19:33:45Z",
  "host": {
   "cpu": "Apple M4 Pro",
   "cores": 14,
@@ -39,7 +39,7 @@
    "note": "the paper's running example; must round-trip exactly",
    "triples": 11,
    "triples_written": 11,
-   "write_seconds": 0.004514875,
+   "write_seconds": 0.004697333,
    "vertices": [
     {
      "rows": 2,
@@ -59,7 +59,7 @@
    "runs": {
     "@kanzo-tech/graphar/rdf": {
      "triples_read": 11,
-     "seconds": 0.09116233299999998,
+     "seconds": 0.023465081000000013,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -72,7 +72,7 @@
     },
     "morph-kgc/duckdb/rml": {
      "triples_read": 11,
-     "seconds": 1.2333296660071937,
+     "seconds": 0.5578818329959176,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -85,7 +85,7 @@
     },
     "morph-kgc/postgresql/rml": {
      "triples_read": 11,
-     "seconds": 0.5887992490024772,
+     "seconds": 0.5938467499945546,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -98,7 +98,7 @@
     },
     "rmlmapper/postgresql/rml": {
      "triples_read": 11,
-     "seconds": 1.288316958991345,
+     "seconds": 1.040579208987765,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -111,8 +111,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.023097500001313165,
-    "postgresql": 0.1855867090052925
+    "duckdb": 0.008540458991774358,
+    "postgresql": 0.12858449999475852
    }
   },
   {
@@ -123,7 +123,7 @@
    "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms",
    "triples": 11,
    "triples_written": 11,
-   "write_seconds": 0.003818417,
+   "write_seconds": 0.003797875,
    "vertices": [
     {
      "rows": 2,
@@ -143,7 +143,7 @@
    "runs": {
     "@kanzo-tech/graphar/rdf": {
      "triples_read": 11,
-     "seconds": 0.023893249999999994,
+     "seconds": 0.022489124000000003,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -166,7 +166,7 @@
     },
     "morph-kgc/duckdb/rml": {
      "triples_read": 11,
-     "seconds": 0.5620926669944311,
+     "seconds": 0.562903833008022,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -189,7 +189,7 @@
     },
     "morph-kgc/postgresql/rml": {
      "triples_read": 11,
-     "seconds": 0.6009550000162562,
+     "seconds": 0.5968850420031231,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -212,7 +212,7 @@
     },
     "rmlmapper/postgresql/rml": {
      "triples_read": 11,
-     "seconds": 1.078835499996785,
+     "seconds": 1.05434812400199,
      "as_written": {
       "isomorphic": false,
       "rdflib_to_isomorphic": false,
@@ -235,8 +235,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.007889041997259483,
-    "postgresql": 0.11442754200834315
+    "duckdb": 0.00826966599561274,
+    "postgresql": 0.10254462499869987
    }
   },
   {
@@ -248,7 +248,7 @@
    "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
    "triples": 137931,
    "triples_written": 137931,
-   "write_seconds": 0.093261833,
+   "write_seconds": 0.097635167,
    "vertices": [
     {
      "rows": 146,
@@ -436,7 +436,7 @@
    "runs": {
     "@kanzo-tech/graphar/rdf": {
      "triples_read": 137931,
-     "seconds": 0.25959395800000007,
+     "seconds": 0.2415879510000001,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -449,7 +449,7 @@
     },
     "morph-kgc/duckdb/rml": {
      "triples_read": 137931,
-     "seconds": 1.5765975009999238,
+     "seconds": 1.6234910420025699,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -462,7 +462,7 @@
     },
     "morph-kgc/postgresql/rml": {
      "triples_read": 137931,
-     "seconds": 2.3432500420021825,
+     "seconds": 2.232084125003894,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -475,7 +475,7 @@
     },
     "rmlmapper/postgresql/rml": {
      "triples_read": 137931,
-     "seconds": 2.665854708000552,
+     "seconds": 2.5960504160029814,
      "as_written": {
       "isomorphic": true,
       "rdflib_to_isomorphic": true
@@ -488,8 +488,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.029043458998785354,
-    "postgresql": 1.71185466600582
+    "duckdb": 0.02892641699872911,
+    "postgresql": 1.7018677919986658
    }
   },
   {
@@ -501,7 +501,7 @@
    "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
    "triples": 1737937,
    "triples_written": 1737937,
-   "write_seconds": 0.913368584,
+   "write_seconds": 0.963246709,
    "vertices": [
     {
      "rows": 1822,
@@ -689,7 +689,7 @@
    "runs": {
     "@kanzo-tech/graphar/rdf": {
      "triples_read": 1737937,
-     "seconds": 2.5352507079999995,
+     "seconds": 1.9741082429999979,
      "as_written": {
       "isomorphic": true
      },
@@ -700,7 +700,7 @@
     },
     "morph-kgc/duckdb/rml": {
      "triples_read": 1737937,
-     "seconds": 6.640685666978243,
+     "seconds": 6.886993207997875,
      "as_written": {
       "isomorphic": true
      },
@@ -711,7 +711,7 @@
     },
     "morph-kgc/postgresql/rml": {
      "triples_read": 1737937,
-     "seconds": 7.571997584003839,
+     "seconds": 8.193342041995493,
      "as_written": {
       "isomorphic": true
      },
@@ -722,7 +722,7 @@
     },
     "rmlmapper/postgresql/rml": {
      "triples_read": 1737937,
-     "seconds": 11.77570879200357,
+     "seconds": 11.510519041999942,
      "as_written": {
       "isomorphic": true
      },
@@ -733,8 +733,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 0.29286133400455583,
-    "postgresql": 20.43619366599887
+    "duckdb": 0.30435079100425355,
+    "postgresql": 20.198597082999186
    }
   },
   {
@@ -746,7 +746,7 @@
    "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map",
    "triples": 10928433,
    "triples_written": 10928433,
-   "write_seconds": 5.834266833,
+   "write_seconds": 6.069260208,
    "vertices": [
     {
      "rows": 11459,
@@ -933,12 +933,19 @@
    ],
    "runs": {
     "@kanzo-tech/graphar/rdf": {
-     "error": "31: 0x10090a4fc uv__async_io [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n32: 0x100919604 uv__io_poll [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n33: 0x10090ac50 uv_run [/opt/homebrew/Cellar/libuv/1.53.0/lib/libuv.1.0.0.dylib]\n34: 0x10360a100 node::SpinEventLoopInternal(node::Environment*) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n35: 0x1037211a8 node::NodeMainInstance::Run(node::ExitCode*, node::Environment*) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n36: 0x103720f20 node::NodeMainInstance::Run() [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n37: 0x103699d7c node::Start(int, char**) [/opt/homebrew/Cellar/node@22/22.24.0/lib/libnode.127.dylib]\n38: 0x186635d54 start [/usr/lib/dyld]",
-     "seconds": 17.936284209004953
+     "triples_read": 10928433,
+     "seconds": 12.29336303999996,
+     "as_written": {
+      "isomorphic": true
+     },
+     "canonical": {
+      "isomorphic": true
+     },
+     "round_trip": true
     },
     "morph-kgc/duckdb/rml": {
      "triples_read": 10928433,
-     "seconds": 41.711411958996905,
+     "seconds": 43.1105743329972,
      "as_written": {
       "isomorphic": true
      },
@@ -949,7 +956,7 @@
     },
     "morph-kgc/postgresql/rml": {
      "triples_read": 10928433,
-     "seconds": 44.531016292006825,
+     "seconds": 45.44881145899126,
      "as_written": {
       "isomorphic": true
      },
@@ -960,7 +967,7 @@
     },
     "rmlmapper/postgresql/rml": {
      "triples_read": 10928433,
-     "seconds": 65.92101412500779,
+     "seconds": 66.19053120800527,
      "as_written": {
       "isomorphic": true
      },
@@ -971,8 +978,8 @@
     }
    },
    "load_seconds": {
-    "duckdb": 1.3418974170053843,
-    "postgresql": 126.87806212500436
+    "duckdb": 1.3987194580113282,
+    "postgresql": 127.5302938340028
    }
   }
  ]
