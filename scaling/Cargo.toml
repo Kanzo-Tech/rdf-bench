@@ -14,7 +14,7 @@ license = "Apache-2.0"
 lubm = { path = "../workloads/lubm" }
 # 540fe93: the writer that takes a stream grouped by subject and holds no more than a chunk of
 # each type, which is what this suite measures.
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "540fe9302f05372433c4a39f5aed7d22fc0e432c" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "e59f3763bb4636e4a10e810d4c8fe9d39445a51f" }
 parquet = { version = "60", default-features = false, features = ["arrow", "zstd"] }
 object_store = { version = "0.14", default-features = false, features = ["fs"] }
 oxrdf = "0.3"

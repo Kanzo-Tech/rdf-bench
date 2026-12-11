@@ -12,9 +12,9 @@ license = "Apache-2.0"
 
 [dependencies]
 lubm = { path = "../workloads/lubm" }
-graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
-graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
-graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "4c79402b509bdb353404fcef92b1efc8751b0772" }
+graphar-info = { git = "https://github.com/Kanzo-Tech/graphar", rev = "e59f3763bb4636e4a10e810d4c8fe9d39445a51f" }
+graphar-parquet = { git = "https://github.com/Kanzo-Tech/graphar", rev = "e59f3763bb4636e4a10e810d4c8fe9d39445a51f" }
+graphar-rdf = { git = "https://github.com/Kanzo-Tech/graphar", rev = "e59f3763bb4636e4a10e810d4c8fe9d39445a51f" }
 # Arrow, Parquet and object_store as graphar's: 60, the first Parquet whose writer counts
 # `distinct_count`, and the store GAR is written to.
 arrow-array = "60"
