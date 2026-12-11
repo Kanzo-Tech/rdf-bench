@@ -35,9 +35,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 RUN_PY_SHA256 = "f49d1b053b4401b438440018f822aaca9fe1a2e4b93871c24edc8bb80294a54f"
-# graphar v0.1.0-alpha.4, the release the paper describes.
-GRAPHAR_REV = "8b196008ef640d278612aec447d9f516469e8747"
-GRAPHAR_TAG = "v0.1.0-alpha.4"
+# graphar v0.1.0-alpha.7, the release the paper describes.
+GRAPHAR_REV = "e59f3763bb4636e4a10e810d4c8fe9d39445a51f"
+GRAPHAR_TAG = "v0.1.0-alpha.7"
 
 
 def load_rml():
@@ -125,12 +125,13 @@ def corpus(scales, out):
          "note": "the running example with ex:age \"050\"^^xsd:integer: equal only up to canonical forms"},
     ]
     for s in scales:
-        d = out / f"lubm-{s}" / "input"
+        d = out / f"lubm-uba-{s}" / "input"
         if not (d / "data.nt").exists():
             subprocess.run(["cargo", "run", "--release", "--quiet", "--", str(s), str(d)],
-                           cwd=REPO / "workloads" / "lubm", check=True)
-        items.append({"workload": "lubm", "scale": s, "shapes": d / "shapes.ttl", "data": d / "data.nt",
-                      "note": "workloads/lubm, SHACL"})
+                           cwd=REPO / "workloads" / "lubm-uba", check=True)
+        items.append({"workload": "lubm-uba", "scale": s, "shapes": d / "shapes.ttl", "data": d / "data.nt",
+                      "typing": d / "shape-map.txt",
+                      "note": "workloads/lubm-uba: UBA 1.7's data with the entailments materialised, SHACL, its shape map"})
     return items
 
 

@@ -10,10 +10,12 @@
 //! vertex type whose shape fixes the class of its `rdf:type`, as graphar-rdf's `examples/write.rs`
 //! labels them from a file, the subjects in IRI order. A graph whose subjects carry no class
 //! states its typing in `[typing]` instead: a line `<subject IRI> <vertex type>` per subject, the
-//! producer's assumed typing written down. A graph that does not conform is refused.
+//! producer's assumed typing written down, or a ShapeMap line `<subject IRI>@<shape IRI>` (as
+//! `workloads/lubm-uba` writes its `shape-map.txt`), the vertex type that of the shape. A graph
+//! that does not conform is refused.
 //! Prints one JSON object: the triples parsed and written, and the seconds the write took.
 //!
-//! graphar v0.1.0-alpha.4 has no reader in Rust: a graph is read by the host's engine through
+//! graphar v0.1.0-alpha.7 has no reader in Rust: a graph is read by the host's engine through
 //! `@kanzo-tech/graphar/rdf` (`reader/read.mjs`), and by the RML processors through `mapping.ttl`.
 
 use std::collections::BTreeMap;
@@ -58,6 +60,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [s, d, o, t] => (s, d, o, Some(t)),
         _ => return Err("usage: roundtrip <shapes> <data> <dir> [typing]".into()),
     };
+    let shapes = match shapes_file.as_str() {
+        f if f.ends_with(".shex") => shapes::shex::from_compact(&std::fs::read_to_string(f)?)?,
+        f => shapes::shacl::from_turtle(&std::fs::read_to_string(f)?)?,
+    };
+    // Each shape's vertex type, by the shape's IRI: what a ShapeMap line names.
+    let label_of: BTreeMap<&str, &str> = shapes
+        .schema()
+        .vertices
+        .iter()
+        .filter_map(|v| Some((v.shape.as_deref()?, v.label.as_str())))
+        .collect();
     // The stated typing, subject IRI to vertex type, when the corpus gives one.
     let stated: Option<BTreeMap<String, String>> = match typing {
         None => None,
@@ -67,15 +80,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(str::trim)
                 .filter(|l| !l.is_empty() && !l.starts_with('#'))
                 .map(|l| {
+                    if let Some((s, shape)) = l.split_once("@<") {
+                        let shape = shape.trim().trim_end_matches('>');
+                        let t = label_of.get(shape).ok_or(format!("{f}: no shape <{shape}>"))?;
+                        return Ok((s.trim().trim_matches(['<', '>']).to_owned(), (*t).to_owned()));
+                    }
                     let (s, t) = l.split_once(char::is_whitespace).ok_or(format!("{f}: {l}"))?;
                     Ok((s.trim_matches(['<', '>']).to_owned(), t.trim().to_owned()))
                 })
                 .collect::<Result<_, String>>()?,
         ),
-    };
-    let shapes = match shapes_file.as_str() {
-        f if f.ends_with(".shex") => shapes::shex::from_compact(&std::fs::read_to_string(f)?)?,
-        f => shapes::shacl::from_turtle(&std::fs::read_to_string(f)?)?,
     };
     let bytes = std::fs::read(data)?;
     let triples: Vec<Triple> = if data.ends_with(".nt") {
