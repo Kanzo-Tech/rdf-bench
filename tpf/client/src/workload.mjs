@@ -127,8 +127,9 @@ function lubmUba() {
 export const WORKLOADS = ['lubm', 'lubm-uba'];
 
 /** The queries of workload `name`. */
-export function queries(name) {
-  if (name === 'lubm') return lubm;
-  if (name === 'lubm-uba') return lubmUba();
-  throw new Error(`no workload ${name}: one of ${WORKLOADS.join(', ')}`);
+/** A workload's queries; with `kind` (`access` or `bgp`), only those of that kind. */
+export function queries(name, kind) {
+  const all = name === 'lubm' ? lubm : name === 'lubm-uba' ? lubmUba() : null;
+  if (all === null) throw new Error(`no workload ${name}: one of ${WORKLOADS.join(', ')}`);
+  return kind ? all.filter((q) => q.kind === kind) : all;
 }

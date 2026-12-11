@@ -16,7 +16,7 @@ const flag = argv.indexOf('--http');
 // How DuckDB reads HTTP (./gar.mjs): the bench's own --http.
 if (flag >= 0) process.env.GAR_HTTP = argv.splice(flag, 2)[1];
 const [approach, base, workload = 'lubm'] = argv;
-const queries = workloadQueries(workload);
+const queries = workloadQueries(workload, process.env.BENCH_KIND);
 const engine = approach === 'tpf' ? new QueryEngine() : new Engine();
 if (approach === 'gar') await engine.version();
 console.log('ready');

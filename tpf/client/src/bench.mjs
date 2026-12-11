@@ -1,8 +1,8 @@
 // The tpf suite: one graph served two ways on this host, and read by two clients through one
 // counting proxy (./proxy.mjs), into `results/tpf.json`:
 //
-//   node src/bench.mjs [--workload lubm|lubm-uba] [--scales 1,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
-//                      [--timeout 900] [--http fsspec|httpfs] [--work DIR] [--out ../../results/tpf.json]
+//   node src/bench.mjs [--workload lubm-uba|lubm] [--scales 1,10,60] [--runs 3] [--runs-latency 1] [--latencies 0,20] [--clients 1,2,4,8]
+//                      [--timeout 900] [--http fsspec|httpfs] [--kind access|bgp] [--work DIR] [--out ../../results/tpf.json]
 //
 // - TPF: the Linked Data Fragments server (`@ldf/server`, ../server) over the graph's HDT file,
 //   pages of 100, read by Comunica (`@comunica/query-sparql`), which runs SPARQL over TPF.
@@ -40,16 +40,29 @@ const TPF_PROXY = 18200;
 const GAR_PROXY = 18201;
 const CONTROL = 18299;
 
+// httpfs opens a connection per request, and on macOS each one it closes holds its port in
+// TIME_WAIT for 30 s, out of 16,384: eight clients can run out of ports. Before each concurrent
+// phase, wait (not timed) until fewer than 2,000 are held.
+async function drainTimeWait() {
+  if (process.platform !== 'darwin') return;
+  for (let i = 0; i < 60; i++) {
+    const held = sh('sh', ['-c', 'netstat -an -p tcp | grep -c TIME_WAIT || true']);
+    if (Number(held) < 2000) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 function args() {
   const a = {
-    workload: 'lubm',
-    scales: [1, 60],
+    workload: 'lubm-uba',
+    scales: [1, 10, 60],
     runs: 3,
     runsLatency: 1,
     latencies: [0, 20],
     clients: [1, 2, 4, 8],
     timeout: 900,
     http: 'fsspec',
+    kind: null,
     work: '/tmp/rdf-bench-tpf',
     out: here('../../../results/tpf.json'),
   };
@@ -65,6 +78,7 @@ function args() {
     else if (flag === '--clients') a.clients = list();
     else if (flag === '--timeout') a.timeout = Number(value);
     else if (flag === '--http') a.http = value;
+    else if (flag === '--kind') a.kind = value;
     else if (flag === '--work') a.work = value;
     else if (flag === '--out') a.out = value;
     else throw new Error(`unknown flag ${flag}`);
@@ -72,6 +86,8 @@ function args() {
   if (!['fsspec', 'httpfs'].includes(a.http)) throw new Error(`--http ${a.http}: fsspec or httpfs`);
   // How the GAR client's DuckDB reads HTTP (./gar.mjs), in this process and every client process.
   process.env.GAR_HTTP = a.http;
+  // Which queries the client processes ask (./client.mjs), as this process does.
+  if (a.kind !== null) process.env.BENCH_KIND = a.kind;
   return a;
 }
 
@@ -584,6 +600,7 @@ async function scale(a, s) {
     const concurrency = {};
     for (const n of a.clients) {
       for (const approach of ['tpf', 'gar']) {
+        await drainTimeWait();
         log(`scale ${s}: ${n} ${approach} clients at once`);
         const r = await concurrent(approach, n, servers, a);
         // Every client that answered must have counted what the cold runs counted.
@@ -640,8 +657,8 @@ function versions() {
       '@kanzo-tech/graphar': pkg('../node_modules/@kanzo-tech/graphar/package.json'),
       'graphar-rdf':
         a.workload === 'lubm-uba'
-          ? 'graphar v0.1.0-alpha.4 (8b19600), the rev inside @kanzo-tech/graphar, natively in ../gar-writer with the shape map of workloads/lubm-uba'
-          : 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.4, 8b19600)',
+          ? 'graphar v0.1.0-alpha.7 (e59f376), the rev inside @kanzo-tech/graphar, natively in ../gar-writer with the shape map of workloads/lubm-uba'
+          : 'the wasm32 build inside @kanzo-tech/graphar (graphar v0.1.0-alpha.7, e59f376)',
       duckdb: `${v.duckdb} (Python)`,
       gar_http: v.http,
       ...(v.httpfs ? { httpfs: `${v.httpfs} (DuckDB extension, from extensions.duckdb.org)` } : { fsspec: v.fsspec }),
@@ -656,7 +673,7 @@ function host() {
 }
 
 const a = args();
-const QUERIES = workloadQueries(a.workload);
+const QUERIES = workloadQueries(a.workload, process.env.BENCH_KIND);
 const workloads = [];
 for (const s of a.scales) workloads.push(await scale(a, s));
 const repo = here('../../..');
@@ -674,6 +691,7 @@ const results = {
   host: host(),
   runs: a.runs,
   runs_latency: a.runsLatency,
+  kind: a.kind ?? 'all',
   gar_chunk_size: 65536,
   gar_compression: "SNAPPY, @kanzo-tech/graphar/write's only codec",
   timing:

@@ -10,28 +10,30 @@ per query, with 1, 2, 4 and 8 clients at once. One command writes
 mvn -B -q -f hdt/pom.xml package                 # rdf2hdt (hdt-java), Java 21 and Maven
 (cd server && npm ci)                            # the TPF server
 (cd client && npm ci && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
-cd client && node src/bench.mjs --scales 1,10,60 --runs 3 --runs-latency 1 --latencies 0,20 --clients 1,2,4,8
+cd client && node src/bench.mjs --workload lubm-uba --kind access --http httpfs --scales 1,10,60 \
+  --runs 3 --runs-latency 1 --latencies 0,20 --clients 1,2,4,8
 ```
 
-It needs Node 22, Python 3.11+, Java 21 and Cargo (for [`workloads/lubm`](../workloads/lubm), which
-it runs to make each scale's N-Triples).
+It needs Node 22, Python 3.11+, Java 21 and Cargo (for [`workloads/lubm-uba`](../workloads/lubm-uba),
+which it runs to make each scale's N-Triples). The workload is LUBM itself: UBA's data with the
+entailments materialised ([below](#lubm-uba)); `--kind access` asks its six single-pattern
+accesses and not LUBM's 14 queries, which `--kind bgp` asks alone and no `--kind` with them.
+`--workload lubm` runs the generator in LUBM's shape instead. With `--http fsspec` and
+`--out ../../results/tpf-fsspec.json` the same run reads HTTP through fsspec.
 
-`--workload lubm-uba` runs it on LUBM itself, [`workloads/lubm-uba`](../workloads/lubm-uba): UBA's
-data with the entailments materialised, and LUBM's 14 queries ([below](#lubm-uba)):
-
-```sh
-cd client && node src/bench.mjs --workload lubm-uba --scales 1,8 --runs 3 --runs-latency 1 --latencies 0,20 --clients 1,2,4,8 \
-  --out ../../results/tpf-lubm-uba.json
-``` Each scale's files are made once and kept under `--work`
+On macOS, httpfs opens a connection per request and each one it closes holds its port in
+`TIME_WAIT` for 30 s, out of 16,384: before each phase of clients at once the bench waits, untimed,
+until fewer than 2,000 are held. Without the wait eight clients asking LUBM's queries ran out of
+ports. Each scale's files are made once and kept under `--work`
 (`/tmp/rdf-bench-tpf` by default), in `<workload>-<scale>/`.
 
 ## The two sides
 
 | | TPF | GAR |
 | --- | --- | --- |
-| files | `data.hdt`, by hdt-java's `rdf2hdt` 3.0.10 (`hdt/`), and the index the server makes on first open | the graph as Apache GraphAr, by graphar-rdf through [`@kanzo-tech/graphar/write`](https://www.npmjs.com/package/@kanzo-tech/graphar) 0.1.0-alpha.4 (`client/src/write-gar.mjs`), each subject labelled with the shape that fixes its class: a table per SHACL shape, an edge type per `sh:node`, the RML-Core mapping beside them; chunks of 2^16 rows, Snappy (the package's only codec) |
+| files | `data.hdt`, by hdt-java's `rdf2hdt` 3.0.10 (`hdt/`), and the index the server makes on first open | the graph as Apache GraphAr, by graphar-rdf through [`@kanzo-tech/graphar/write`](https://www.npmjs.com/package/@kanzo-tech/graphar) 0.1.0-alpha.7 (`client/src/write-gar.mjs`), each subject labelled with the shape that fixes its class: a table per SHACL shape, an edge type per `sh:node`, the RML-Core mapping beside them; chunks of 2^16 rows, Snappy (the package's only codec) |
 | server | `@ldf/server` 3.3.0 (`server/`), its `HdtDatasource` (Node bindings of hdt-cpp, `hdt` 3.3.2), one worker, pages of 100 (the default), preset QPF | `client/src/static.mjs`: GET and HEAD of a file, whole or one byte range, and nothing else: no listing, compression or cache |
-| client | Comunica `@comunica/query-sparql` 5.5.1, the server's dataset URL its one source; a new engine per cold query | `@kanzo-tech/graphar` 0.1.0-alpha.4: `attach` over DuckDB 1.5.5 in the client, read as RDF by `rdf(graph)` from `@kanzo-tech/graphar/rdf`; a triple pattern is `rdf(graph).match(pattern).sql`, a BGP the join of its patterns' queries on their shared variables (`client/src/gar.mjs`) |
+| client | Comunica `@comunica/query-sparql` 5.5.1, the server's dataset URL its one source; a new engine per cold query | `@kanzo-tech/graphar` 0.1.0-alpha.7: `attach` over DuckDB 1.5.5 in the client, read as RDF by `rdf(graph)` from `@kanzo-tech/graphar/rdf`; a triple pattern is `rdf(graph).match(pattern).sql`, a BGP the join of its patterns' queries on their shared variables (`client/src/gar.mjs`) |
 
 Both servers are Node processes on 127.0.0.1, and both clients reach them through one counting
 proxy (`client/src/proxy.mjs`, a process of its own), which counts every request and the bytes it
@@ -138,7 +140,7 @@ university those are LUBM's answers (4, 0, 6, 34, 719, 7790, 67, 7790, 208, 4, 2
 Its GAR is written by [`gar-writer/`](gar-writer) rather than by `@kanzo-tech/graphar/write`:
 lubm-uba's shapes fix no class (after materialisation `rdf:type` is a set, and a `GraduateCourse`
 is also a `Course`), so each subject's label is the generator's `shape-map.txt`, not its class.
-`gar-writer` is the same graphar-rdf, at the rev the package is built from (v0.1.0-alpha.4,
-`8b19600`), taking each subject's shape from the generator's `shape-map.txt`, with the package's
+`gar-writer` is the same graphar-rdf, at the rev the package is built from (v0.1.0-alpha.7,
+`e59f376`), taking each subject's shape from the generator's `shape-map.txt`, with the package's
 Snappy and chunks of 2^16 rows; the client reads it with the package as it reads `lubm`'s. Its
 build is Cargo's (`cargo run --release` in `gar-writer/`, which the bench runs).

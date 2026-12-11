@@ -1,5 +1,5 @@
 //! Writes `<dir>/data.nt` as Apache GraphAr under `<dir>/gar`, by graphar-rdf at the rev the
-//! client's `@kanzo-tech/graphar` 0.1.0-alpha.4 is (`../client`), with `<dir>/shapes.ttl` and each
+//! client's `@kanzo-tech/graphar` 0.1.0-alpha.7 is (`../client`), with `<dir>/shapes.ttl` and each
 //! subject the shape `<dir>/shape-map.txt` gives it (ShapeMap: `<node>@<shape>` a line):
 //!
 //! ```sh
