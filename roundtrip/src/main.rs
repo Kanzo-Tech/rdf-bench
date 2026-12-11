@@ -1,14 +1,16 @@
 //! Writes an RDF graph and its closed shapes as GraphAr through graphar-rdf:
 //!
 //! ```sh
-//! cargo run --release -- <shapes.ttl | shapes.shex> <data.ttl | data.nt> <dir>
+//! cargo run --release -- <shapes.ttl | shapes.shex> <data.ttl | data.nt> <dir> [typing]
 //! ```
 //!
 //! `<dir>/graph` is the graph: its tables, `mapping.ttl` (RML-Core) and the shape document. The
 //! writer assumes the producer's typing, and here the producer is the corpus, each of whose
 //! subjects is made for the one shape that fixes its class: each subject is labelled with the
 //! vertex type whose shape fixes the class of its `rdf:type`, as graphar-rdf's `examples/write.rs`
-//! labels them from a file, the subjects in IRI order. A graph that does not conform is refused.
+//! labels them from a file, the subjects in IRI order. A graph whose subjects carry no class
+//! states its typing in `[typing]` instead: a line `<subject IRI> <vertex type>` per subject, the
+//! producer's assumed typing written down. A graph that does not conform is refused.
 //! Prints one JSON object: the triples parsed and written, and the seconds the write took.
 //!
 //! graphar v0.1.0-alpha.4 has no reader in Rust: a graph is read by the host's engine through
@@ -51,8 +53,25 @@ fn label(schema: &Schema, triples: &[Triple]) -> Result<String, String> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [shapes_file, data, dir] = args.as_slice() else {
-        return Err("usage: roundtrip <shapes> <data> <dir>".into());
+    let (shapes_file, data, dir, typing) = match args.as_slice() {
+        [s, d, o] => (s, d, o, None),
+        [s, d, o, t] => (s, d, o, Some(t)),
+        _ => return Err("usage: roundtrip <shapes> <data> <dir> [typing]".into()),
+    };
+    // The stated typing, subject IRI to vertex type, when the corpus gives one.
+    let stated: Option<BTreeMap<String, String>> = match typing {
+        None => None,
+        Some(f) => Some(
+            std::fs::read_to_string(f)?
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .map(|l| {
+                    let (s, t) = l.split_once(char::is_whitespace).ok_or(format!("{f}: {l}"))?;
+                    Ok((s.trim_matches(['<', '>']).to_owned(), t.trim().to_owned()))
+                })
+                .collect::<Result<_, String>>()?,
+        ),
     };
     let shapes = match shapes_file.as_str() {
         f if f.ends_with(".shex") => shapes::shex::from_compact(&std::fs::read_to_string(f)?)?,
@@ -82,10 +101,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|mut triples| {
             triples.sort_by_key(ToString::to_string);
             triples.dedup();
-            Ok(Subject {
-                label: label(shapes.schema(), &triples)?,
-                triples,
-            })
+            let label = match &stated {
+                None => label(shapes.schema(), &triples)?,
+                Some(m) => {
+                    let s = triples[0].subject.to_string();
+                    m.get(s.trim_matches(['<', '>']))
+                        .cloned()
+                        .ok_or(format!("{s}: not in the stated typing"))?
+                }
+            };
+            Ok(Subject { label, triples })
         })
         .collect::<Result<Vec<_>, String>>()?;
 

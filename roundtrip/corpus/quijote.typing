@@ -1,0 +1,6 @@
+# The producer's assumed typing of quijote.ttl, a line per subject: its IRI and the vertex
+# type of the shape it was made for (Boneva et al.'s node-type associations).
+<http://ex.org/quijote>   Character
+<http://ex.org/sancho>    Character
+<http://ex.org/rocinante> Mount
+<http://ex.org/rucio>     Mount
