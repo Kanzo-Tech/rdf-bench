@@ -37,10 +37,16 @@ IRI: not data about a university), the log, and the DAML writer.
 The evidence that the port is UBA: at one university, **every one of LUBM's 14 queries returns the
 answer LUBM publishes for LUBM(1,0)** (below). Those answers depend on the exact draws — which
 course each student takes, who advises whom, which universities degrees are from — so a port whose
-draws differed would not reproduce them. To regenerate with the original instead, run UBA 1.7
-(`java edu.lehigh.swat.bench.uba.Generator -univ N -onto http://swat.cse.lehigh.edu/onto/univ-bench.owl`),
-convert its OWL files to N-Triples, drop the `owl:Ontology` headers and compare: the triples should
-be the same set.
+draws differed would not reproduce them. **And the original agrees**: on 10 December 2026, on a
+host that could reach `swat.cse.lehigh.edu`, UBA 1.7
+(`java edu.lehigh.swat.bench.uba.Generator -univ 1 -onto http://swat.cse.lehigh.edu/onto/univ-bench.owl`)
+wrote 15 OWL files; converted to N-Triples, without their 30 `owl:Ontology` header triples, they are
+100,543 triples, the same set as `generate(1)`, and all of them are in the materialised `data.nt`.
+
+`university(i)` is university `i` alone, materialised: UBA seeds each university by its index and
+names degrees from a fixed range of 1,000, and no rule derives across universities, so the
+universities one by one are the graph (a test holds it at three). A generator spread over workers
+(`partitioned/`) makes each where it is read.
 
 The IRIs are UBA's: `http://www.University0.edu`, `http://www.Department0.University0.edu`,
 `http://www.Department0.University0.edu/FullProfessor3`, …, in the ontology

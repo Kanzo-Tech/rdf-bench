@@ -229,6 +229,30 @@ pub fn generate(universities: u32) -> Vec<Triple> {
     g.out
 }
 
+/// The triples UBA 1.7 writes for university `index` alone: what [`generate`] writes for it, since
+/// UBA seeds each university by its index and names other universities from a fixed range. Lets a
+/// generator spread over workers make each university where it is needed.
+#[must_use]
+pub fn generate_university(index: u32) -> Vec<Triple> {
+    let mut g = Generator {
+        random: JavaRandom::new(0),
+        instances: [Instances::default(); CLASS_NUM],
+        under_courses: Vec::new(),
+        grad_courses: Vec::new(),
+        remaining_under_courses: Vec::new(),
+        remaining_grad_courses: Vec::new(),
+        publications: Vec::new(),
+        chair: 0,
+        out: Vec::new(),
+    };
+    g.instances[UNIV].num = index as i32 + 1;
+    g.instances[UNIV].count = index as i32;
+    g.univ(index as i32);
+    let mut seen = std::collections::HashSet::new();
+    g.out.retain(|t| seen.insert(t.clone()));
+    g.out
+}
+
 fn ub(local: &str) -> NamedNode {
     NamedNode::new_unchecked(format!("{UB}{local}"))
 }

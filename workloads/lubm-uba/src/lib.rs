@@ -43,6 +43,13 @@ pub fn data(universities: u32) -> (Vec<Triple>, usize) {
     (materialise(&raw), n)
 }
 
+/// University `index`'s materialised triples alone. The rules derive nothing across universities,
+/// so the union over `0..n` is [`data`]`(n)`'s graph (a university named by several is typed in each).
+#[must_use]
+pub fn university(index: u32) -> Vec<Triple> {
+    materialise(&uba::generate_university(index))
+}
+
 /// Each subject's shape, by its IRI and the shape's IRI: the class UBA generated it as, which is
 /// its one `rdf:type` in `ub:` but for a teaching or research assistant's role. A function of the
 /// raw or the materialised triples alike, since the rules only add classes above the generated
@@ -349,4 +356,16 @@ fn solve(ix: &Index, q: &Query, bound: &mut HashMap<String, u32>, done: &mut [bo
     }
     done[i] = false;
     n
+}
+
+#[cfg(test)]
+mod by_university {
+    use std::collections::HashSet;
+
+    #[test]
+    fn the_universities_one_by_one_are_the_graph() {
+        let whole: HashSet<_> = super::data(3).0.into_iter().collect();
+        let parts: HashSet<_> = (0..3).flat_map(super::university).collect();
+        assert_eq!(parts, whole);
+    }
 }
